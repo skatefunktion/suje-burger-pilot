@@ -245,6 +245,82 @@ class ReferenceClayChecks(unittest.TestCase):
         self.assertAlmostEqual((int(xx.min())+int(xx.max()))/2,patch.shape[1]/2,delta=2)
         self.assertAlmostEqual((int(yy.min())+int(yy.max()))/2,patch.shape[0]/2,delta=2)
 
+    def test_map_cabs_face_the_actual_frame_to_frame_travel_direction(self):
+        spec=importlib.util.spec_from_file_location('map_facing',ROOT/'korea-map.py')
+        korea=importlib.util.module_from_spec(spec);spec.loader.exec_module(korea)
+        directions=set()
+        for route in range(len(korea.NODES)):
+            for frame in range(841,961):
+                progress=(frame-840)/120
+                before=korea.route_prefix(route,progress-1/120)[-1]
+                tip=korea.route_prefix(route,progress)[-1]
+                if abs(tip[0]-before[0])<1e-6:continue
+                expected=-1 if tip[0]<before[0] else 1
+                self.assertEqual(korea.truck_facing(route,progress),expected)
+                directions.add(expected)
+        self.assertEqual(directions,{-1,1},'Exercise travel in both directions')
+        pictures=[]
+        for facing in (1,-1):
+            picture=Image.new('RGB',(80,60),'black')
+            korea.truck(picture,40,30,'#b96633',facing)
+            pictures.append(np.array(picture)[14:43,22:59])
+        np.testing.assert_array_equal(pictures[0][:,::-1],pictures[1])
+        # The window, not just a symmetric outline, changes sides.
+        for picture,side in zip(pictures,(1,-1)):
+            yy,xx=np.where(np.all(picture==(119,149,163),axis=2))
+            self.assertGreater(len(xx),10)
+            self.assertGreater((xx.mean()-18)*side,5)
+
+    def test_grain_truck_waits_below_the_pipe_not_far_down_the_field(self):
+        p=self.processes
+        _,alpha,_=p.part('truck-korea-actor.webp',0,1,1,360)
+        x,y=p.harvest_truck_position(608)
+        # Source frame 608: truck wheels ~100px below combine wheel ground.
+        self.assertAlmostEqual(y+alpha.shape[0]/2-705,100,delta=8)
+        self.assertLess(abs(x-600),120,'Truck is too far from the combine')
+        self.assertLess(x,778)
+        self.assertGreater(x+150,778,'Pipe must land inside the rear bed')
+        self.assertEqual(p.harvest_truck_position(595),p.harvest_truck_position(639))
+
+    def test_milling_miniature_has_no_photo_rectangle_or_last_second_pop(self):
+        p=self.processes
+        _,alpha,_=p.flour_miniature()
+        self.assertLess(np.count_nonzero(alpha)/alpha.size,.75)
+        self.assertEqual(int(alpha[-1,-1]),0)
+        self.assertEqual(int(alpha[0,0]),0)
+        # Fixed patch stays clear of the truck; examine actual rendered entry.
+        blank=p.plate('harvest-empty.webp')[810:,850:]
+        counts=[]
+        for frame in range(592,640):
+            patch=p.harvest(frame)[810:,850:]
+            counts.append(np.count_nonzero(np.any(patch!=blank,axis=2)))
+        self.assertEqual(counts[0],0)
+        self.assertGreater(counts[30],10000)
+        self.assertLess(max(np.diff(counts[:31])),max(counts)*.16,
+            'A whole image popped into view in one frame')
+
+    def test_requested_foley_matches_split_bee_and_every_layer_landing(self):
+        spec=importlib.util.spec_from_file_location('review_sfx',ROOT/'soundtrack.py')
+        sound=importlib.util.module_from_spec(spec);spec.loader.exec_module(sound)
+        events=sound.cues()
+        self.assertEqual([c['frame'] for c in events if c['kind']=='stack'],
+            [landing for _,landing,_ in self.rigid.ASSEMBLY])
+        split=next(c for c in events if c['kind']=='split')
+        self.assertLessEqual(split['frame'],66)
+        self.assertGreaterEqual(split['frame']+split['duration']*24,104)
+        bee=next(c for c in events if c['kind']=='bee')
+        self.assertEqual(bee['frame'],463)
+        self.assertEqual(bee['frame']+bee['duration']*24,529)
+        self.assertFalse(any(384<=c['frame']<448 for c in events),
+            'Cheese-scene rattle must not remain under another effect name')
+        cow=next(c for c in events if c['kind']=='cow')
+        self.assertGreaterEqual(cow['frame'],128)
+        self.assertLess(cow['frame']+cow['duration']*24,320)
+        clip=sound.sound('cow',cow['duration'],0)
+        self.assertGreater(float(np.max(np.abs(clip))),.9)
+        self.assertEqual(clip[0],0)
+        self.assertEqual(clip[-1],0)
+
     def test_drive_through_employee_stays_behind_the_pickup_window(self):
         p=self.processes
         blank=p.plate('drive-through-korea-empty.webp')

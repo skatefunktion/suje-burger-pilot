@@ -83,8 +83,25 @@ def route_prefix(index, progress):
     return np.vstack((points[:segment+1],tip))
 
 
-def truck(draw,x,y,colour):
-    # The glyph is drawn intact at each position: translation only.
+def truck(image,x,y,colour,facing=1):
+    # Mirror the complete glyph, including its cab/window, not just the wheels.
+    glyph=Image.new('RGBA',(37,29),(0,0,0,0))
+    _truck_right(ImageDraw.Draw(glyph),18,16,colour)
+    if facing<0:glyph=glyph.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    image.paste(glyph,(int(round(x))-18,int(round(y))-16),glyph)
+
+
+def truck_facing(index,progress):
+    # Match the distance travelled in this actual output frame, even on bends.
+    before=route_prefix(index,max(0,progress-1/120))[-1]
+    tip=route_prefix(index,progress)[-1]
+    dx=tip[0]-before[0]
+    if abs(dx)<1e-6:
+        dx=route_prefix(index,min(1,progress+1/120))[-1,0]-tip[0]
+    return -1 if dx<0 else 1
+
+
+def _truck_right(draw,x,y,colour):
     x,y=int(round(x)),int(round(y))
     draw.rounded_rectangle((x-15,y-10,x+14,y+7),radius=4,fill='#28343d')
     draw.rounded_rectangle((x-15,y-13,x+5,y+3),radius=4,fill='#e8e4d8')
@@ -109,7 +126,7 @@ def map_pose(step,night):
             p=[tuple(v) for v in points]
             draw.line([(a+2,b+3) for a,b in p],fill='#23343a' if night else '#7a8e6f',width=9)
             draw.line(p,fill=colour,width=6)
-            truck(draw,*p[-1],colour)
+            truck(image,*p[-1],colour,truck_facing(i,progress))
         draw.line(((lx+42,ly+34),(x,y)),fill=leader,width=2)
         draw.ellipse((x-10,y-10,x+10,y+10),fill='#566f62')
         draw.ellipse((x-8,y-9,x+8,y+7),fill=colour)

@@ -115,7 +115,7 @@ def append(source, work):
         'soundtrack':music_report,
         'music':(f"Full replacement: {music_report['music']['title']} by "
             f"{music_report['music']['creator']} ({music_report['music']['license']}) "
-            'plus original synthesized scene Foley; 65–72s fade. AAC.'),
+            'plus synthesized scene Foley and a verified CC0 cow recording; 65–72s fade. AAC.'),
         'full_decode':'passed', 'streams':info['streams']}
     (work/'lesson-export-review.json').write_text(json.dumps(report, indent=2))
     print(json.dumps({k:v for k,v in report.items() if k!='streams'}), flush=True)

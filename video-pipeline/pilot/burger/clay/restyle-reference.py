@@ -27,6 +27,7 @@ FPS = FILM['contract']['fps']
 SIDE = FILM['contract']['width']
 FLOW_SIDE = 384
 FONT = str(HERE / 'fonts' / 'GowunDodum-Regular.ttf')
+SIGN_FONT = str(HERE / 'fonts' / 'CaveatBrush-Regular.ttf')
 
 # Boxes refer to the supplied 1080-square film, not redesigned layouts.
 # English is removed before image editing. The same boxes carry Korean later.
@@ -188,6 +189,17 @@ def fit_font(text, maximum, width):
     return font(size)
 
 
+@lru_cache(maxsize=8)
+def sign_font(text,maximum,width):
+    size=maximum
+    while size>12:
+        face=ImageFont.truetype(SIGN_FONT,size)
+        box=face.getbbox(text)
+        if box[2]-box[0]<=width:return face
+        size-=1
+    return face
+
+
 def ink_progress(ink, frame, end, field):
     start = caption_for(frame)['start']
     maximum = max(item[field] for item in ink[start:end])
@@ -206,8 +218,7 @@ def label_origin(label, face, box, group):
     x0,y0,x1,y1=box
     bx0,by0,bx1,by1=face.getbbox(label)
     if group=='restaurant':
-        # Gowun's Latin bounds include unpainted side/bottom padding. Center
-        # the sign's ink itself in the source frame, not that padded box.
+        # Center the visible painted strokes, not the font's padded advance.
         mask,(dx,dy)=face.getmask2(label)
         left,top,right,bottom=mask.getbbox()
         bx0,by0,bx1,by1=left+dx,top+dy,right+dx,bottom+dy
@@ -277,6 +288,7 @@ def text_frame(bgr, frame, ink):
                 continue
             group_name=shot.get('labels')
             lf = fit_font(label, size if group_name in ('burger','restaurant') else round(size*1.2), x1-x0)
+            if group_name=='restaurant':lf=sign_font(label,80,x1-x0-12)
             position=label_origin(label,lf,(x0,y0,x1,y1),group_name)
             label = type_text(label, min(1, ratio*1.4))
             patch = np.asarray(image)[y0:y1, x0:x1]
@@ -421,7 +433,7 @@ def render(source, work, only_shot=None):
         'text': 'Korean translation of original English captions and labels',
         'numbers': 'Original values except owner-approved Hanwoo age (~30 months) and matching totals',
         'localization': FILM['localization'],
-        'font': 'Gowun Dodum Regular, owner-selected proof B; warm brown ink; SIL Open Font License 1.1 (bundled). Visible-glyph caption alignment with 18px leading.',
+        'font': 'Gowun Dodum Regular, owner-selected proof B; shop sign only: Caveat Brush Regular; SIL Open Font License 1.1 (both bundled). Warm brown ink; visible-glyph caption alignment with 18px leading.',
         'motion': 'Fixed sets and intact actors throughout production shots; whole cow sculpts with eyelid blinks (no split neck or sideways collision), eight authored calf-rise poses, dairy stage entries, flower/bee/cucumber, harvest, connected grinder output/synchronized press, complete 3D pickers with continuous waists/sleeves and adult limb proportions, oven/tray, slicing and drive-in. Native 24fps harvest poses and object trajectories; calf-rise uses eight distinct sculpts. Only uniform physical growth/rise scaling. No optical flow, registration, anisotropic image stretch, image morphing or cross-fades. Source-timed reinterpretation, not an exact reconstruction of every original articulated pose or 3D rotation.',
         'full_decode': 'passed', 'video': str(output), 'bytes': output.stat().st_size,
         'streams': details['streams']}

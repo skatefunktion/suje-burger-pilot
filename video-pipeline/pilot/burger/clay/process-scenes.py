@@ -139,6 +139,28 @@ def garden(frame):
     return canvas
 
 
+def harvest_truck_position(frame):
+    # In the source, truck wheels sit ~100px below the combine's, not 250px.
+    # Keep the clay bed directly below the pipe while the truck waits.
+    return path(frame,[(576,1210,708),(595,690,708),(639,690,708)])
+
+
+@lru_cache(maxsize=1)
+def flour_miniature():
+    # Retain the source's milling explanation, not the pasted white photo card.
+    # Isolate the existing intact clay mill and sack, removing the panel border.
+    cell=R.image(632)[835:1060,856:1060].copy()
+    hsv=cv2.cvtColor(cell,cv2.COLOR_BGR2HSV)
+    alpha=np.uint8((hsv[:,:,2]<195)|((hsv[:,:,0]<28)&(hsv[:,:,1]>78)))*255
+    # The original inset's lower/right rules are not part of the miniature.
+    alpha[217:]=0;alpha[:,178:]=0
+    alpha[:4]=0;alpha[-4:]=0;alpha[:,:4]=0;alpha[:,-4:]=0
+    solid=np.zeros_like(alpha)
+    for contour in cv2.findContours(alpha,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]:
+        if cv2.contourArea(contour)>70:cv2.drawContours(solid,[contour],-1,255,-1)
+    return cropped(cell,cv2.GaussianBlur(solid,(3,3),.4),width=180)
+
+
 def harvest(frame):
     canvas=plate('harvest-empty.webp').copy()
     truck=part('truck-korea-actor.webp',0,1,1,360)
@@ -146,19 +168,21 @@ def harvest(frame):
     # it neither backs in nose-first to the right nor reverses away afterward.
     rgb,alpha,origin=truck
     truck=rgb[:,::-1],alpha[:,::-1],origin
-    x,y=path(frame,[(576,1210,851),(595,790,851),(639,790,851)])
+    x,y=harvest_truck_position(frame)
     if 592<=frame<617:
         # Individual clay grain beads fall from the real pipe into the truck.
         for i in range(22):
             phase=((frame-592)*.085+i/22)%1
-            yy=318+phase*570
+            yy=318+phase*390
             xx=778+5*np.sin(i*3.1)
             cv2.ellipse(canvas,(round(xx),round(yy)),(3,5),12,0,360,(48,146,211),-1,cv2.LINE_AA)
     R.place(canvas,truck,(x,y))
-    if frame>=624:
-        inset=R.image(632)[875:1080,855:1080]
-        sprite=inset,np.full(inset.shape[:2],255,np.uint8),(0,0)
-        R.place(canvas,sprite,(967,977+220*(1-ease((frame-624)/9))))
+    if frame>=592:
+        # A slow, whole-object entry takes 1.25s instead of a 9-frame card pop.
+        # It stays clear of the truck and visibly follows the grain delivery.
+        R.place(canvas,flour_miniature(),(966,927+320*(1-ease((frame-592)/30))))
+        if frame>=630:
+            cv2.arrowedLine(canvas,(852,806),(912,850),(71,100,170),3,cv2.LINE_AA,tipLength=.15)
     return canvas
 
 

@@ -84,6 +84,13 @@ published videos. It comes from the
 [Google Fonts Gowun Dodum distribution](https://github.com/google/fonts/tree/main/ofl/gowundodum),
 and its SHA-256 matches the B comparison proof's font:
 `a6e457933227483a11758fd0947bc74422a106d46f0bf057fdaa5af94a30067d`.
+Only the English shop sign uses **Caveat Brush Regular**, selected for its
+painted, hand-lettered strokes. The unmodified font comes from
+[Google Fonts](https://github.com/google/fonts/tree/main/ofl/caveatbrush), with
+the [SIL OFL 1.1](fonts/CaveatBrush-OFL.txt) bundled alongside it. SHA-256:
+`e565bd7bffd895ca64f8d1cb77c816b9b38d9c010246386a07c9648592f6f282`.
+Its visible ink, not its advance box, is centered inside the sign. Korean
+captions remain in the owner-selected Gowun Dodum.
 Ingredient names follow two fixed columns: left labels end at x=350, right labels
 begin at x=865. Their visible glyphs are centered vertically on the eight layer
 centers; full-label bounds keep the type-on from sliding horizontally.
@@ -192,6 +199,13 @@ of using a differently colored connector.
 The sowing tractor's nose points right, matching the measured source trajectory
 (proxy x=168 at frame 328 to x=280 at 370). The grain truck faces left on arrival
 and waits under the pipe, rather than reversing away in the last second.
+The waiting truck's wheel ground is about 100px below the combine's, matching
+the relative depth in source frame 608. Its bed catches the pipe's grain stream;
+the earlier truck was roughly 250px below the combine. The milling explanation
+keeps its existing clay mill/sack but removes the opaque inset photo rectangle.
+It enters as one intact miniature over 30 frames, finishing before the final
+second instead of popping in over nine frames at the end. Map trucks mirror
+their complete glyph, including the cab/window, to match each frame's road travel.
 
 ### Approved eight-second lesson coda
 
@@ -206,13 +220,15 @@ The 64s base export still copies and verifies the complete original AAC payload.
 For the **72s review deliverable**, the owner requested replacement music and
 scene effects. After comparing calmer options, the owner selected piano option A:
 `soundtrack.py` mixes **Lovely Piano Song by Rafael Krux
-(CC0 1.0)** with original synthesized scene sounds, and fades over 65–72s.
+(CC0 1.0)** with synthesized scene sounds and a verified CC0 cow recording,
+and fades over 65–72s.
 The original film's audio is not present in this review mix. Music provenance,
 license evidence and checksum are bundled in [`audio/`](audio/README.md).
 The 48kHz stereo mix targets −17 LUFS and −1.5 dBTP before AAC encoding.
 Drop/press impacts follow the actual rendered portion state transitions.
-Only the background music changes from the previous review; the picture and
-original deterministic scene effects retain their content and timing.
+Burger separation, a natural cow moo, the bee's visible flight and every
+ingredient landing have synchronized effects. The synthetic cheese-scene
+milk-pour rattle is removed. The selected piano music remains unchanged.
 Its first 1,536 decoded frames and timestamps are verified against the base
 export, preserving the first 64s picture timing and all revised scene information.
 

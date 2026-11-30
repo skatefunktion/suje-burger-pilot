@@ -1,9 +1,10 @@
-"""CC0 music and deterministic, originally synthesized scene Foley (no samples).
+"""CC0 piano/cow recording and deterministic, originally synthesized scene Foley.
 
 The review soundtrack replaces the source audio in full. Music provenance and
 its verified hash live in audio/provenance.json; no network access is needed.
 """
 import hashlib
+from functools import lru_cache
 import importlib.util
 import json
 from pathlib import Path
@@ -23,15 +24,21 @@ def cues():
     spec = importlib.util.spec_from_file_location('process_audio', HERE/'process-scenes.py')
     process = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(process)
+    spec = importlib.util.spec_from_file_location('rigid_audio', HERE/'rigid-scenes.py')
+    rigid = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rigid)
     events = []
 
     def add(kind, start, duration, gain, pan=0):
         events.append(dict(kind=kind, frame=start, duration=duration, gain=gain, pan=pan))
 
+    add('split', 65, 40/FPS, .16)
     add('wind', 134, 7.4, .055)
+    add('cow', 136, 4.0, .25, -.15)
     add('motor', 324, 2.35, .10, -.25)
-    add('pour', 404, 1.65, .13)
-    add('buzz', 530, 1.1, .055, .25)
+    # No milk-pouring noise: the owner found its synthetic rattle distracting.
+    add('bee', 463, 66/FPS, .10, .9)
+    events[-1]['pan_keys']=[(463,.9),(476,.15),(504,.2),(516,.6),(529,1)]
     add('motor', 578, 2.5, .10, .25)
     add('grinder', 640, 2.65, .085, -.3)
     prior = {}
@@ -51,8 +58,8 @@ def cues():
     for n in (1038, 1048, 1058, 1069):
         add('chop', n, .11, .26, .1)
     add('sizzle', 1089, 5.15, .18)
-    for n in (1222, 1231, 1240, 1249, 1260):
-        add('plop', n, .12, .13)
+    for _,landing,_ in rigid.ASSEMBLY:
+        add('stack', landing, .18, .23)
     add('motor', 1284, 1.7, .09, -.25)
     add('bell', 1325, .65, .085)
     add('crunch', 1498, .22, .15)
@@ -60,8 +67,19 @@ def cues():
     return sorted(events, key=lambda cue: cue['frame'])
 
 
+@lru_cache(maxsize=1)
+def cow_recording():
+    evidence=json.loads((HERE/'audio/effects-provenance.json').read_text())
+    source=HERE/'audio'/evidence['file']
+    assert evidence['license']=='CC0-1.0'
+    assert hashlib.sha256(source.read_bytes()).hexdigest()==evidence['sha256'], 'Cow asset changed'
+    with wave.open(str(source),'rb') as clip:
+        assert (clip.getframerate(),clip.getnchannels(),clip.getsampwidth())==(RATE,1,2)
+        return np.frombuffer(clip.readframes(clip.getnframes()),np.int16).astype(np.float32)/32768
+
+
 def sound(kind, duration, seed):
-    """Band-shaped noise and smoothly enveloped oscillators; no downloaded Foley."""
+    """Band-shaped noise/oscillators, or the separately verified CC0 cow clip."""
     n = round(duration*RATE)
     t = np.arange(n)/RATE
     rng = np.random.default_rng(seed)
@@ -75,7 +93,11 @@ def sound(kind, duration, seed):
     def tone(frequency):
         return np.sin(2*np.pi*np.cumsum(np.broadcast_to(frequency, n))/RATE)
 
-    if kind in ('motor', 'grinder'):
+    if kind=='cow':
+        data=np.zeros(n)
+        clip=cow_recording()
+        data[:min(n,len(clip))]=clip[:n]
+    elif kind in ('motor', 'grinder'):
         f = (83 if kind == 'motor' else 128)*(1+.025*np.sin(2*np.pi*t*3))
         data = (tone(f)+.35*tone(f*2)+.15*tone(f*4)+.15*noise(300, 2500))
         data *= .8+.2*np.sin(2*np.pi*t*(7 if kind == 'motor' else 23))
@@ -93,12 +115,17 @@ def sound(kind, duration, seed):
             data += .3*tone(260+90*np.sin(2*np.pi*t*2.7))
         else:
             data *= .45+.55*np.sin(2*np.pi*t*11)**2
-    elif kind == 'buzz':
-        data = tone(195+15*np.sin(2*np.pi*t*4))+.25*tone(390)
+    elif kind == 'bee':
+        f=205+13*np.sin(2*np.pi*t*4.3)
+        data=tone(f)+.32*tone(f*2)+.12*tone(f*3)+.05*noise(600,2200)
+        # The bee approaches, hovers by the flower, then recedes off screen.
+        data*=np.interp(t,[0,.54,1.7,duration],[.15,1,.85,.08])
+    elif kind == 'split':
+        data=noise(180,2400)*np.sin(np.pi*t/duration)**1.5
     elif kind == 'bell':
         data = sum(amp*tone(hz)*np.exp(-t*decay) for hz,amp,decay in
             ((1318.5, 1, 5), (2637, .24, 9), (3920, .1, 12)))
-    elif kind == 'plop':
+    elif kind in ('plop','stack'):
         data = tone(100+240*np.exp(-t*35))*np.exp(-t*30)+.17*noise(500, 4000)*np.exp(-t*70)
     elif kind == 'press':
         data = tone(95)*np.exp(-t*30)+.4*noise(600, 5000)*np.exp(-t*22)
@@ -120,8 +147,14 @@ def foley(events):
         data = sound(event['kind'], event['duration'], seed=2400+index)*event['gain']
         start = round(event['frame']/FPS*RATE)
         stop = min(len(mix), start+len(data))
-        angle = (event['pan']+1)*np.pi/4
-        mix[start:stop] += data[:stop-start, None]*np.array([np.cos(angle), np.sin(angle)])
+        pan=event['pan']
+        if 'pan_keys' in event:
+            keys=np.array(event['pan_keys'])
+            pan=np.interp(event['frame']+np.arange(len(data))/RATE*FPS,keys[:,0],keys[:,1])
+        angle=(pan+1)*np.pi/4
+        gains=np.stack(np.broadcast_arrays(np.cos(angle),np.sin(angle)),axis=-1)
+        if gains.ndim==2:gains=gains[:stop-start]
+        mix[start:stop] += data[:stop-start,None]*gains
     return mix
 
 
@@ -160,7 +193,9 @@ def build(work):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(unmastered), '-af',
         target+':'+measured+':linear=true', '-ar', str(RATE), '-ac', '2',
         '-c:a', 'pcm_s16le', str(output)], check=True)
-    report = {'music':provenance, 'effects':'Original deterministic synthesis; no external samples',
+    report = {'music':provenance,
+        'effects':'Original deterministic synthesis plus a verified CC0 cow field recording',
+        'cow_recording':json.loads((HERE/'audio/effects-provenance.json').read_text()),
         'cues':events, 'target_lufs':-17, 'true_peak_ceiling_dbtp':-1.5,
         'music_fade_seconds':[65,72], 'source_audio_in_review_export':False}
     (work/'soundtrack-review.json').write_text(json.dumps(report, indent=2)+'\n')

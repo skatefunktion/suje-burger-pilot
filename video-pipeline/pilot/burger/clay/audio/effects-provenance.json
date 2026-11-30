@@ -1,0 +1,16 @@
+{
+  "file": "cow-moo.wav",
+  "title": "Felix Blume - Cows Mooing 1 min (short excerpt)",
+  "creator": "Félix Blume; normalized excerpt by qubodup",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source_url": "https://freesound.org/people/qubodup/sounds/181955/",
+  "original_recording_url": "https://freesound.org/people/felix.blume/sounds/117795/",
+  "download_url": "https://cdn.freesound.org/previews/181/181955_71257-hq.mp3",
+  "license_evidence": "Freesound sound page links Creative Commons 0 and identifies the original recording and remix. Verified 2026-11-30.",
+  "retrieved": "2026-11-30",
+  "download_sha256": "5cdd219763c95983ad9d2a65ea1a3e4f602650e295c090a259a62847f7a22262",
+  "sha256": "6b12c218aeed11e0be56e8364a763b3430eadcf3db0c5bc4be2fd98c9dc95b62",
+  "duration_seconds": 4,
+  "edits": "Extract 33.9–37.9s (one complete call); mono 48kHz 16-bit PCM; high-pass 100Hz, low-pass 2500Hz; FFT noise reduction 24dB using the preceding 33.7–33.95s ambience as its noise profile; 30ms onset/350ms release fades. Playback gain/panning only; no pitch conversion."
+}
