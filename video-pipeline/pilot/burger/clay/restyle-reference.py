@@ -200,6 +200,55 @@ def sign_font(text,maximum,width):
     return face
 
 
+SHOP_SIGN_ORIGIN=(148,318)
+SHOP_SIGN_SIZE=(516,126)
+
+
+@lru_cache(maxsize=1)
+def shop_sign():
+    """A mounted, clay-textured shop sign, not lettering on the old red slab."""
+    w,h=SHOP_SIGN_SIZE
+    image=Image.new('RGBA',(w,h))
+    draw=ImageDraw.Draw(image)
+    draw.rounded_rectangle((5,9,w-1,h-1),radius=16,fill=(35,41,31,85))
+    draw.rounded_rectangle((1,4,w-5,h-5),radius=13,fill='#243c33')
+    draw.rounded_rectangle((1,0,w-7,h-13),radius=13,fill='#9d8050')
+    draw.rounded_rectangle((5,3,w-11,h-17),radius=11,fill='#345e4c')
+    # Borrow fixed clay grain from the existing face, not new per-frame noise.
+    source=cv2.imread(str(HERE/'reference-assets'/'drive-through-korea-empty.webp'))
+    source=cv2.resize(source,(SIDE,SIDE))[336:425,172:645]
+    luminance=cv2.cvtColor(source,cv2.COLOR_BGR2GRAY).astype(float)
+    texture=cv2.resize(luminance-luminance.mean(),(w-32,h-37))*.24
+    rgb=np.clip(np.array([42,82,65])+texture[:,:,None],0,255).astype(np.uint8)
+    mask=Image.new('L',(w-32,h-37));ImageDraw.Draw(mask).rounded_rectangle(
+        (0,0,w-33,h-38),radius=7,fill=255)
+    image.paste(Image.fromarray(rgb),(12,9),mask)
+    draw=ImageDraw.Draw(image)
+    draw.line((15,6,w-21,6),fill='#bda574',width=2)
+    draw.line((14,h-19,w-20,h-19),fill='#172f25',width=3)
+    for x in (17,w-27):
+        for y in (15,h-28):
+            draw.ellipse((x-2,y-2,x+2,y+2),fill='#bca579')
+            draw.line((x-1,y,x+1,y),fill='#675839',width=1)
+    # A raised burger badge makes this a recognizable food-shop identity.
+    draw.ellipse((30,18,108,96),fill='#223c2d',outline='#d7bd81',width=2)
+    draw.ellipse((34,20,106,92),fill='#f0dfb4')
+    draw.rounded_rectangle((46,43,95,59),radius=8,fill='#a9662c')
+    draw.pieslice((46,31,95,62),180,360,fill='#ddb467')
+    draw.line((48,61,57,57,66,61,76,57,86,61,95,58),fill='#6c8c44',width=5)
+    draw.rounded_rectangle((46,64,95,73),radius=4,fill='#624032')
+    draw.rounded_rectangle((46,75,95,82),radius=3,fill='#d8a45b')
+    for x,y in ((57,44),(69,39),(81,44)):
+        draw.line((x,y,x+2,y-2),fill='#f6e6ba',width=2)
+    # Center each line by painted strokes, with a small extruded-letter shadow.
+    for label,size,center_y in (('handmade',30,27),('burgers',64,75)):
+        face=sign_font(label,size,340)
+        origin=label_origin(label,face,(128,center_y-29,477,center_y+29),'restaurant')
+        draw.text((origin[0]+1,origin[1]+2),label,font=face,fill='#172f25',stroke_width=1)
+        draw.text(origin,label,font=face,fill='#f5e6c3')
+    return image
+
+
 def ink_progress(ink, frame, end, field):
     start = caption_for(frame)['start']
     maximum = max(item[field] for item in ink[start:end])
@@ -277,7 +326,13 @@ def text_frame(bgr, frame, ink):
             draw.line((54, 104, 60+mf.getlength(marker), 104), fill=red, width=2)
     # Localized-map labels are part of its fixed native composition. Never
     # overlay California's old label positions or mile scale on Korean terrain.
-    group = [] if shot.get('labels') in ('map', 'signature') else LABELS.get(shot.get('labels'), [])
+    if shot.get('labels')=='restaurant':
+        sign=shop_sign()
+        image.paste(sign,SHOP_SIGN_ORIGIN,sign)
+        draw=ImageDraw.Draw(image)
+    # Flour lettering belongs to its moving sack; the physical shop sign is
+    # always complete, rather than a source-ink-driven type-on overlay.
+    group = [] if shot.get('labels') in ('map','signature','flour','restaurant') else LABELS.get(shot.get('labels'), [])
     if group:
         start, stop = shot['start'], min(N, shot['start']+64)
         for index, (label, (x0, y0, x1, y1), size) in enumerate(group):
@@ -288,17 +343,12 @@ def text_frame(bgr, frame, ink):
                 continue
             group_name=shot.get('labels')
             lf = fit_font(label, size if group_name in ('burger','restaurant') else round(size*1.2), x1-x0)
-            if group_name=='restaurant':lf=sign_font(label,80,x1-x0-12)
             position=label_origin(label,lf,(x0,y0,x1,y1),group_name)
             label = type_text(label, min(1, ratio*1.4))
             patch = np.asarray(image)[y0:y1, x0:x1]
             colour = '#d4c5ad' if patch.mean() < 110 else '#594333'
             if shot.get('labels') == 'map':
                 colour = '#adbad3' if patch.mean() < 110 else '#53728f'
-            if shot.get('labels') == 'restaurant':
-                colour = '#fff4d9'
-                draw.rounded_rectangle((162,329,654,429),radius=8,
-                    outline=colour,width=3)
             draw.text(position, label, font=lf, fill=colour)
     return cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
 

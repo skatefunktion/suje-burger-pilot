@@ -89,8 +89,11 @@ painted, hand-lettered strokes. The unmodified font comes from
 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/caveatbrush), with
 the [SIL OFL 1.1](fonts/CaveatBrush-OFL.txt) bundled alongside it. SHA-256:
 `e565bd7bffd895ca64f8d1cb77c816b9b38d9c010246386a07c9648592f6f282`.
-Its visible ink, not its advance box, is centered inside the sign. Korean
-captions remain in the owner-selected Gowun Dodum.
+Its visible ink, not its advance box, is centered in the sign's two-line wordmark.
+The storefront now has a forest-green clay-textured sign box with a thick rim,
+mounting screws, dimensional edges and a cream burger badge, instead of text on
+the old red slab. Both English words are always present on this physical sign;
+they do not type on. Korean captions remain in the owner-selected Gowun Dodum.
 Ingredient names follow two fixed columns: left labels end at x=350, right labels
 begin at x=865. Their visible glyphs are centered vertically on the eight layer
 centers; full-label bounds keep the type-on from sliding horizontally.
@@ -201,10 +204,14 @@ The sowing tractor's nose points right, matching the measured source trajectory
 and waits under the pipe, rather than reversing away in the last second.
 The waiting truck's wheel ground is about 100px below the combine's, matching
 the relative depth in source frame 608. Its bed catches the pipe's grain stream;
-the earlier truck was roughly 250px below the combine. The milling explanation
-keeps its existing clay mill/sack but removes the opaque inset photo rectangle.
-It enters as one intact miniature over 30 frames, finishing before the final
-second instead of popping in over nine frames at the end. Map trucks mirror
+the earlier truck was roughly 250px below the combine. Grain emission starts
+only after parking at frame 595. Each bead begins at the outlet and accelerates
+downward over 18 frames; the stream is never prefilled above an arriving truck.
+The milling explanation keeps its existing clay mill/sack without the opaque
+inset photo rectangle. Its 220px-wide miniature enters during frames 576–588,
+then stays still and fully visible for 52 frames (2.17s). The complete **밀가루**
+label is centered on the actual sack before the intact sprite moves/scales,
+not typed at the former inset's screen coordinates. Map trucks mirror
 their complete glyph, including the cab/window, to match each frame's road travel.
 
 ### Approved eight-second lesson coda

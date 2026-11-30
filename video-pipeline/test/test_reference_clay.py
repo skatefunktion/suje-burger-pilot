@@ -236,14 +236,34 @@ class ReferenceClayChecks(unittest.TestCase):
             self.assertFalse(np.any(changed&~hand_area),'A hand extends beyond the dial')
             self.assertTrue(np.array_equal(picture[cy,cx],(57,58,64)))
 
-    def test_shop_visible_lettering_is_centered_in_the_red_sign(self):
+    def test_shop_has_a_complete_mounted_sign_not_source_typed_red_lettering(self):
         ink=[{'caption':1,'marker':1,'labels':[1]} for _ in range(REF.N)]
         picture=REF.text_frame(self.processes.drive_in(1312),1312,ink)
-        patch=picture[337:425,170:646]
-        yy,xx=np.where(np.all(patch>210,axis=2))
-        self.assertGreater(len(xx),1000)
-        self.assertAlmostEqual((int(xx.min())+int(xx.max()))/2,patch.shape[1]/2,delta=2)
-        self.assertAlmostEqual((int(yy.min())+int(yy.max()))/2,patch.shape[0]/2,delta=2)
+        patch=picture[326:435,155:654]
+        green=(patch[:,:,1]>patch[:,:,2]*1.3)&(patch[:,:,1]>patch[:,:,0]*1.1)
+        self.assertGreater(np.count_nonzero(green),25000)
+        # The whole physical sign, including its badge and wording, exists even
+        # when the source's handwritten sign has not yet typed on.
+        for row in ink:row['labels']=[0]
+        early=REF.text_frame(self.processes.drive_in(1312),1312,ink)
+        np.testing.assert_array_equal(picture[318:444,148:664],early[318:444,148:664])
+        sign=np.array(REF.shop_sign())
+        self.assertEqual(sign.shape,(126,516,4))
+        self.assertEqual(int(sign[0,0,3]),0)
+        self.assertGreater(np.count_nonzero(np.all(sign[18:96,30:108,:3]>150,axis=2)),1000)
+
+    def test_grain_is_emitted_after_parking_and_takes_time_to_reach_the_bed(self):
+        p=self.processes
+        for frame in range(576,p.GRAIN_START):
+            self.assertEqual(p.grain_particles(frame),[])
+        self.assertEqual(p.harvest_truck_position(p.GRAIN_START),p.harvest_truck_position(639))
+        self.assertTrue(all(y==318 for _,y in p.grain_particles(p.GRAIN_START)))
+        self.assertLess(max(y for _,y in p.grain_particles(p.GRAIN_START+1)),330)
+        self.assertGreater(max(y for _,y in p.grain_particles(p.GRAIN_START+17)),650)
+        for frame in range(p.GRAIN_START,640):
+            for x,y in p.grain_particles(frame):
+                self.assertTrue(770<x<786)
+                self.assertTrue(318<=y<708)
 
     def test_map_cabs_face_the_actual_frame_to_frame_travel_direction(self):
         spec=importlib.util.spec_from_file_location('map_facing',ROOT/'korea-map.py')
@@ -282,7 +302,7 @@ class ReferenceClayChecks(unittest.TestCase):
         self.assertGreater(x+150,778,'Pipe must land inside the rear bed')
         self.assertEqual(p.harvest_truck_position(595),p.harvest_truck_position(639))
 
-    def test_milling_miniature_has_no_photo_rectangle_or_last_second_pop(self):
+    def test_flour_label_stays_on_its_sack_and_is_held_readably(self):
         p=self.processes
         _,alpha,_=p.flour_miniature()
         self.assertLess(np.count_nonzero(alpha)/alpha.size,.75)
@@ -291,13 +311,20 @@ class ReferenceClayChecks(unittest.TestCase):
         # Fixed patch stays clear of the truck; examine actual rendered entry.
         blank=p.plate('harvest-empty.webp')[810:,850:]
         counts=[]
-        for frame in range(592,640):
+        for frame in range(p.FLOUR_ENTRY_START,640):
             patch=p.harvest(frame)[810:,850:]
             counts.append(np.count_nonzero(np.any(patch!=blank,axis=2)))
         self.assertEqual(counts[0],0)
-        self.assertGreater(counts[30],10000)
-        self.assertLess(max(np.diff(counts[:31])),max(counts)*.16,
-            'A whole image popped into view in one frame')
+        self.assertGreater(counts[p.FLOUR_SETTLED-p.FLOUR_ENTRY_START],15000)
+        self.assertGreaterEqual(640-p.FLOUR_SETTLED,48,'Less than two seconds to read the sack')
+        self.assertTrue(all(p.flour_position(n)==p.flour_position(639)
+            for n in range(p.FLOUR_SETTLED,640)))
+        ink=[{'caption':1,'marker':1,'labels':[0]} for _ in range(REF.N)]
+        image=p.harvest(632)
+        before=REF.text_frame(image,632,ink)
+        for row in ink:row['labels']=[1]
+        after=REF.text_frame(image,632,ink)
+        np.testing.assert_array_equal(before[810:,850:],after[810:,850:])
 
     def test_requested_foley_matches_split_bee_and_every_layer_landing(self):
         spec=importlib.util.spec_from_file_location('review_sfx',ROOT/'soundtrack.py')

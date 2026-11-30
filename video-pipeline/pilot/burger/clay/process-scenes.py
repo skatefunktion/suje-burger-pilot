@@ -10,7 +10,7 @@ import json
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 HERE=Path(__file__).resolve().parent
 SIDE=1080
@@ -145,6 +145,21 @@ def harvest_truck_position(frame):
     return path(frame,[(576,1210,708),(595,690,708),(639,690,708)])
 
 
+GRAIN_START=595
+FLOUR_ENTRY_START=576
+FLOUR_SETTLED=588
+
+
+def grain_particles(frame):
+    """Emit at the pipe AFTER parking; never prefill a falling stream."""
+    particles=[]
+    for i in range(44):
+        age=frame-(GRAIN_START+i//2)
+        if 0<=age<18:
+            particles.append((778+5*np.sin(i*3.1),318+390*(age/18)**2))
+    return particles
+
+
 @lru_cache(maxsize=1)
 def flour_miniature():
     # Retain the source's milling explanation, not the pasted white photo card.
@@ -158,7 +173,23 @@ def flour_miniature():
     solid=np.zeros_like(alpha)
     for contour in cv2.findContours(alpha,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]:
         if cv2.contourArea(contour)>70:cv2.drawContours(solid,[contour],-1,255,-1)
-    return cropped(cell,cv2.GaussianBlur(solid,(3,3),.4),width=180)
+    # Typeset on the actual sack BEFORE the intact miniature moves/scales.
+    # A screen-space label used to sit on its right edge and type only "밀".
+    image=Image.fromarray(cv2.cvtColor(cell,cv2.COLOR_BGR2RGB))
+    draw=ImageDraw.Draw(image)
+    face=ImageFont.truetype(str(HERE/'fonts'/'GowunDodum-Regular.ttf'),32)
+    box=face.getbbox('밀가루')
+    center=(80,164)
+    draw.text((center[0]-(box[0]+box[2])/2,center[1]-(box[1]+box[3])/2),
+        '밀가루',font=face,fill=(82,57,32))
+    cell=cv2.cvtColor(np.asarray(image),cv2.COLOR_RGB2BGR)
+    return cropped(cell,cv2.GaussianBlur(solid,(3,3),.4),width=220)
+
+
+def flour_position(frame):
+    # Introduce the explanation alongside harvesting, not in its final second.
+    # Full-size and stationary for 52 frames (2.17s) before the next shot.
+    return 952,916+380*(1-ease((frame-FLOUR_ENTRY_START)/(FLOUR_SETTLED-FLOUR_ENTRY_START)))
 
 
 def harvest(frame):
@@ -169,19 +200,12 @@ def harvest(frame):
     rgb,alpha,origin=truck
     truck=rgb[:,::-1],alpha[:,::-1],origin
     x,y=harvest_truck_position(frame)
-    if 592<=frame<617:
-        # Individual clay grain beads fall from the real pipe into the truck.
-        for i in range(22):
-            phase=((frame-592)*.085+i/22)%1
-            yy=318+phase*390
-            xx=778+5*np.sin(i*3.1)
-            cv2.ellipse(canvas,(round(xx),round(yy)),(3,5),12,0,360,(48,146,211),-1,cv2.LINE_AA)
+    for xx,yy in grain_particles(frame):
+        cv2.ellipse(canvas,(round(xx),round(yy)),(3,5),12,0,360,(48,146,211),-1,cv2.LINE_AA)
     R.place(canvas,truck,(x,y))
-    if frame>=592:
-        # A slow, whole-object entry takes 1.25s instead of a 9-frame card pop.
-        # It stays clear of the truck and visibly follows the grain delivery.
-        R.place(canvas,flour_miniature(),(966,927+320*(1-ease((frame-592)/30))))
-        if frame>=630:
+    if frame>=FLOUR_ENTRY_START:
+        R.place(canvas,flour_miniature(),flour_position(frame))
+        if frame>=615:
             cv2.arrowedLine(canvas,(852,806),(912,850),(71,100,170),3,cv2.LINE_AA,tipLength=.15)
     return canvas
 
