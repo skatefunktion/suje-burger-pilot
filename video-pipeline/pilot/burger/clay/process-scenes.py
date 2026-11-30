@@ -463,15 +463,26 @@ def slicing(frame):
 
 
 def drive_in(frame):
-    canvas=plate('drive-in-korea-empty.webp').copy()
-    teal=part('drive-in-korea-actors.webp',0,width=680)
-    red=part('drive-in-korea-actors.webp',1,width=680)
-    server=part('drive-in-korea-actors.webp',2,width=125)
+    """Drive-through: employee behind the pickup sill, never in the lane."""
+    canvas=drive_through_counter()
+    teal=part('drive-in-korea-actors.webp',0,width=560)
+    red=part('drive-in-korea-actors.webp',1,width=560)
     exit=ease((frame-1311)/13)
-    R.place(canvas,teal,(710-exit*1200,1045-teal[1].shape[0]/2))
+    R.place(canvas,teal,(665-exit*1200,955-teal[1].shape[0]/2))
     enter=ease((frame-1320)/13)
-    R.place(canvas,red,(1600-enter*890,1045-red[1].shape[0]/2))
-    R.place(canvas,server,(531,1045-server[1].shape[0]/2))
+    R.place(canvas,red,(1600-enter*935,955-red[1].shape[0]/2))
+    return canvas
+
+
+def drive_through_counter():
+    """Occlude a complete employee sculpt with the actual window opening."""
+    canvas=plate('drive-through-korea-empty.webp').copy()
+    worker=canvas.copy()
+    server=part('drive-in-korea-actors.webp',2,width=100)
+    R.place(worker,server,(611,605+server[1].shape[0]/2))
+    # The counter and jambs are in front of the person; no sliced body or legs
+    # can appear on the road, including while cars uncover the service window.
+    canvas[608:727,554:706]=worker[608:727,554:706]
     return canvas
 
 

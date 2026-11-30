@@ -155,9 +155,16 @@ No claim is made that this particular burger or supplier uses domestic wheat.
 
 ### Approved Korean shop, vehicles and people
 
-The lunch scene now uses a **Seoul neighborhood burger storefront**, native
-**handmade burgers** lettering and compact Korean-style hatchbacks, without palm trees or
-American diner decor. The grain vehicle is a Korean-style cab-over **1-ton truck**.
+The lunch scene now uses a **Seoul neighborhood drive-through storefront**, native
+**handmade burgers** lettering and compact Korean-style hatchbacks in a dedicated
+leftbound pickup lane, without palm trees or American diner decor. The employee
+stays inside a recessed service window behind its sill and jambs, never on the
+road. The source's **12:01 / Lunch.** is simplified to **점심시간.**, without a
+precise clock marker. Its final **opus 5.5** model label had previously been
+translated as **오퍼스**; neither is overlaid on the remake or lesson coda.
+The source-film URL and authoring provenance remain documented here and in the
+manifest; omitting that label does not change the reference attribution.
+The grain vehicle is a Korean-style cab-over **1-ton truck**.
 Korean farmers, drivers and shopkeepers use natural dark hair and practical local
 workwear, with no exaggerated facial features. All moving bodies/vehicles have
 their own alpha masks; they are not regenerated between frames. Legacy source

@@ -65,7 +65,7 @@ def picture_prefix(path):
 
 
 def coda_plate(clean, ink):
-    """Keep the final native signature, removing only the old header caption."""
+    """Keep the final burger without the source's model label or old caption."""
     plate = REF.text_frame(clean, REF.N-1, ink)
     plate[:238] = clean[:238]
     return plate

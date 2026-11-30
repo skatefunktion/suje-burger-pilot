@@ -245,6 +245,30 @@ class ReferenceClayChecks(unittest.TestCase):
         self.assertAlmostEqual((int(xx.min())+int(xx.max()))/2,patch.shape[1]/2,delta=2)
         self.assertAlmostEqual((int(yy.min())+int(yy.max()))/2,patch.shape[0]/2,delta=2)
 
+    def test_drive_through_employee_stays_behind_the_pickup_window(self):
+        p=self.processes
+        blank=p.plate('drive-through-korea-empty.webp')
+        staffed=p.drive_through_counter()
+        changed=np.any(blank!=staffed,axis=2)
+        self.assertGreater(np.count_nonzero(changed),4000)
+        opening=np.zeros(changed.shape,bool);opening[608:727,554:706]=True
+        self.assertFalse(np.any(changed&~opening),'Employee escaped into the lane')
+        # At both car transitions there are no extra foreground person pixels:
+        # the counter remains a fixed occluder even when a car uncovers it.
+        for frame in (1280,1312,1324,1337,1343):
+            picture=p.drive_in(frame)
+            self.assertTrue(np.array_equal(picture[956:],blank[956:]))
+
+    def test_final_model_label_is_not_in_the_remake_or_lesson_coda(self):
+        clean=np.full((1080,1080,3),235,np.uint8)
+        ink=[{'caption':1,'marker':1,'labels':[1]*8} for _ in range(REF.N)]
+        for n in (1472,1528,1535):
+            picture=REF.text_frame(clean,n,ink)
+            self.assertTrue(np.array_equal(picture[238:],clean[238:]),
+                'Original opus 5.5 model label must not be typeset in this remake')
+        self.assertEqual(REF.caption_for(1312)['marker'],'')
+        self.assertEqual(REF.caption_for(1312)['text'],'점심시간.')
+
     def test_localized_wording_uses_time_only_countdowns_and_plain_sauce(self):
         self.assertEqual(REF.caption_for(0)['text'],'햄버거 하나가 만들어지는 과정')
         self.assertNotIn('subtitle',REF.caption_for(0))

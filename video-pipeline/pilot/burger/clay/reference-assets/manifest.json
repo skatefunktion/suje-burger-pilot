@@ -771,6 +771,11 @@
       "file": "harvest-landmarks.json",
       "sha256": "2068af9e06d15d36ea1eb441bdef7afa7d1b9f45f13a23c3c551e82b92730e2e",
       "authoring": "Procedural Blender sculpt-harvest.py: 64 complete 3D poses per worker, native 24fps, fixed camera and feet, adult arm proportions, continuous jacket/seat/sleeves. Source-calibrated 270px upright height and lit profile features outside the cheek surface. No image flow, body cutouts or fingerprint textures. Crops and baskets are composited separately; projected landmarks keep the grasp attached."
+    },
+    {
+      "file": "drive-through-korea-empty.webp",
+      "sha256": "e6ec5354bca30863bb1ba835b308e41118da8f18d2699d163c23da75422ac23c",
+      "authoring": "Owner-requested drive-through edit of drive-in-korea-empty.webp via generate_image, gpt-image-2.6-flare. Fixed empty Korean storefront with recessed pickup window and a dedicated leftbound lane; employee and complete compact cars composited as intact actors. No source model label."
     }
   ]
 }

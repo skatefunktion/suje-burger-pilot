@@ -69,7 +69,9 @@ LABELS = {
         ('요리사', (931, 809, 1065, 856), 29),
         ('꿀벌', (642, 435, 703, 467), 21),
     ],
-    'signature': [('오퍼스', (849, 1010, 966, 1068), 30)],
+    # Source-only mask/ink detection. This original model label is not a credit
+    # for our remake and must never be translated or overlaid on the export.
+    'signature': [('opus 5.5', (849, 1010, 966, 1068), 30)],
 }
 
 
@@ -264,7 +266,7 @@ def text_frame(bgr, frame, ink):
             draw.line((54, 104, 60+mf.getlength(marker), 104), fill=red, width=2)
     # Localized-map labels are part of its fixed native composition. Never
     # overlay California's old label positions or mile scale on Korean terrain.
-    group = [] if shot.get('labels') == 'map' else LABELS.get(shot.get('labels'), [])
+    group = [] if shot.get('labels') in ('map', 'signature') else LABELS.get(shot.get('labels'), [])
     if group:
         start, stop = shot['start'], min(N, shot['start']+64)
         for index, (label, (x0, y0, x1, y1), size) in enumerate(group):
