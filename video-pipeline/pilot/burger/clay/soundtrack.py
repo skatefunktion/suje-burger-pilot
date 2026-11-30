@@ -75,6 +75,7 @@ def cow_recording():
     assert hashlib.sha256(source.read_bytes()).hexdigest()==evidence['sha256'], 'Cow asset changed'
     with wave.open(str(source),'rb') as clip:
         assert (clip.getframerate(),clip.getnchannels(),clip.getsampwidth())==(RATE,1,2)
+        assert clip.getnframes()==round(evidence['duration_seconds']*RATE), 'Cow duration changed'
         return np.frombuffer(clip.readframes(clip.getnframes()),np.int16).astype(np.float32)/32768
 
 

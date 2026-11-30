@@ -316,6 +316,7 @@ class ReferenceClayChecks(unittest.TestCase):
         cow=next(c for c in events if c['kind']=='cow')
         self.assertGreaterEqual(cow['frame'],128)
         self.assertLess(cow['frame']+cow['duration']*24,320)
+        self.assertEqual(len(sound.cow_recording()),4*sound.RATE)
         clip=sound.sound('cow',cow['duration'],0)
         self.assertGreater(float(np.max(np.abs(clip))),.9)
         self.assertEqual(clip[0],0)

@@ -10,7 +10,7 @@
   "license_evidence": "Freesound sound page links Creative Commons 0 and identifies the original recording and remix. Verified 2026-11-30.",
   "retrieved": "2026-11-30",
   "download_sha256": "5cdd219763c95983ad9d2a65ea1a3e4f602650e295c090a259a62847f7a22262",
-  "sha256": "6b12c218aeed11e0be56e8364a763b3430eadcf3db0c5bc4be2fd98c9dc95b62",
+  "sha256": "9b0835585035ee7b8c398d1d36bc7d06d1c73b06bc2167843eff11aa38f78736",
   "duration_seconds": 4,
   "edits": "Extract 33.9–37.9s (one complete call); mono 48kHz 16-bit PCM; high-pass 100Hz, low-pass 2500Hz; FFT noise reduction 24dB using the preceding 33.7–33.95s ambience as its noise profile; 30ms onset/350ms release fades. Playback gain/panning only; no pitch conversion."
 }
