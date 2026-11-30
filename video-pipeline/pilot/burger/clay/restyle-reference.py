@@ -412,7 +412,7 @@ def render(source, work, only_shot=None):
             assert path.is_file(), f'Missing checked clay anchor {key}'
             asset_paths[key] = path
     output = work / ('motion-study.mp4' if only_shot is not None else 'kevin-burger-clay-ko-64s.mp4')
-    raw = work / 'clay-picture.mp4'
+    raw = output if only_shot is not None else work / 'clay-picture.mp4'
     manifest=json.loads((HERE/'reference-assets'/'manifest.json').read_text())
     for asset in manifest['motion_assets']:
         path=HERE/'reference-assets'/asset['file']
@@ -458,20 +458,21 @@ def render(source, work, only_shot=None):
             painted = korea.render(n) if shot.get('labels') == 'map' else posed if posed is not None else styles[key].copy()
             if shot.get('labels') == 'map':mode='korea-road-map'
             exposures.append({'frame': n, 'exposure': key, 'motion': mode})
-            if n == N-1:
+            if only_shot is None and n == N-1:
                 cv2.imwrite(str(work/'lesson-ending-clean.png'), painted)
             painted = text_frame(painted, n, ink)
             process.stdin.write(painted.tobytes())
             if n == start+32:
-                cv2.imwrite(str(work / f"review-{shot['id']}.png"), painted)
+                prefix = 'study-review' if only_shot is not None else 'review'
+                cv2.imwrite(str(work / f"{prefix}-{shot['id']}.png"), painted)
         print(f"Rendered {shot['id']}: {start/FPS:.3f}–{end/FPS:.3f}s", flush=True)
     process.stdin.close()
     assert process.wait() == 0, 'Picture encoder failed'
-    (work/'frame-exposures.json').write_text(json.dumps(exposures))
     if only_shot is not None:
-        raw.replace(output)
+        (work/'study-frame-exposures.json').write_text(json.dumps(exposures))
         print(output, flush=True)
         return
+    (work/'frame-exposures.json').write_text(json.dumps(exposures))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(raw), '-i', str(source),
         '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', '-movflags', '+faststart', str(output)], check=True)
     details = probe(output)

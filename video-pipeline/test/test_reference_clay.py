@@ -1,6 +1,7 @@
 """Authoring checks for the source-timed square clay export (no reference MP4 needed)."""
 import hashlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -552,6 +553,29 @@ class ReferenceClayChecks(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, 'film used to author'):
                 REF.prepare(source, Path(directory) / 'work')
             self.assertFalse((Path(directory) / 'work').exists())
+
+    def test_motion_study_preserves_full_export_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work/'source-sha256.txt').write_text('prepared')
+            (work/'source-ink.json').write_text(json.dumps([None]*REF.N))
+            names = ('clay-picture.mp4', 'frame-exposures.json', 'lesson-ending-clean.png',
+                     'review-opening-burger.png')
+            for name in names:
+                (work/name).write_bytes(b'full export')
+            def encode(args, **kwargs):
+                Path(args[-1]).write_bytes(b'study')
+                return type('Encoder', (), {'stdin': io.BytesIO(), 'wait': lambda self: 0})()
+            frames = np.broadcast_to(np.uint8(0), (REF.N, REF.FLOW_SIDE, REF.FLOW_SIDE, 3))
+            with patch.object(REF, 'probe'), patch.object(REF, 'checked_source_hash', return_value='prepared'), \
+                 patch.object(REF.np, 'load', return_value=frames), patch.object(REF, 'SIDE', 16), \
+                 patch.object(REF, 'text_frame', side_effect=lambda image, *_: image), \
+                 patch.object(REF.subprocess, 'Popen', side_effect=encode):
+                REF.render(work/'source.mp4', work, only_shot=0)
+            for name in names:
+                self.assertEqual((work/name).read_bytes(), b'full export', name)
+            self.assertEqual((work/'motion-study.mp4').read_bytes(), b'study')
+            self.assertEqual(len(json.loads((work/'study-frame-exposures.json').read_text())), 64)
 
     def test_source_timeline_is_complete_and_assets_are_intact(self):
         manifest = json.loads((ROOT / 'reference-assets' / 'manifest.json').read_text())
