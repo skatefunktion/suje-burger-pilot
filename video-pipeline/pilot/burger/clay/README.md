@@ -245,6 +245,10 @@ To rebuild only the fixed terrain (Blender 3.x):
 blender -b -t 4 --python video-pipeline/pilot/burger/clay/sculpt-korea-map.py -- video-pipeline/pilot/burger/clay/reference-assets/korea-terrain.png
 ```
 
+This refreshes the terrain's byte hash in `reference-assets/manifest.json`.
+Keep the PNG and manifest update together. An output outside the canonical
+asset path leaves the manifest untouched.
+
 ### Rebuild and QC
 
 From the repository root, with ffmpeg and Python 3 installed:

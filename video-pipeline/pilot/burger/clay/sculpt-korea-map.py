@@ -2,9 +2,11 @@
 
 blender -b -t 4 --python sculpt-korea-map.py -- /path/to/korea-terrain.png
 The same sculpt supplies every night/day frame; no regenerated geography.
+Rendering to the canonical reference asset also refreshes its manifest hash.
 """
 import bpy
 import bmesh
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -134,5 +136,13 @@ camera.data.type='ORTHO'
 camera.data.ortho_scale=10.8
 camera.rotation_euler=(0,0,0)
 scene.camera=camera
-scene.render.filepath=sys.argv[sys.argv.index('--')+1]
-bpy.ops.render.render(write_still=True)
+output = Path(sys.argv[sys.argv.index('--')+1]).resolve()
+scene.render.filepath = str(output)
+if bpy.ops.render.render(write_still=True) != {'FINISHED'}:
+    raise RuntimeError('Terrain render did not finish')
+if output == (HERE/'reference-assets'/'korea-terrain.png').resolve():
+    manifest_path = HERE/'reference-assets'/'manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    terrain = next(asset for asset in manifest['motion_assets'] if asset['file'] == output.name)
+    terrain['sha256'] = hashlib.sha256(output.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n')
