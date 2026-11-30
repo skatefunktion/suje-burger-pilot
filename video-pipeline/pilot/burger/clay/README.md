@@ -204,12 +204,15 @@ second. The lesson reads:
 
 The 64s base export still copies and verifies the complete original AAC payload.
 For the **72s review deliverable**, the owner requested replacement music and
-scene effects. `soundtrack.py` mixes **Happy Whistling Ukulele by Rafael Krux
+scene effects. After comparing calmer options, the owner selected piano option A:
+`soundtrack.py` mixes **Lovely Piano Song by Rafael Krux
 (CC0 1.0)** with original synthesized scene sounds, and fades over 65–72s.
 The original film's audio is not present in this review mix. Music provenance,
 license evidence and checksum are bundled in [`audio/`](audio/README.md).
 The 48kHz stereo mix targets −17 LUFS and −1.5 dBTP before AAC encoding.
 Drop/press impacts follow the actual rendered portion state transitions.
+Only the background music changes from the previous review; the picture and
+original deterministic scene effects retain their content and timing.
 Its first 1,536 decoded frames and timestamps are verified against the base
 export, preserving the first 64s picture timing and all revised scene information.
 

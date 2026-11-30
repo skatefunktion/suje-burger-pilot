@@ -1,20 +1,27 @@
 # Review soundtrack provenance
 
-**Happy Whistling Ukulele — Rafael Krux**, originally published on FreePD under
+**Lovely Piano Song — Rafael Krux**, originally published on FreePD under
 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
 Commercial use, editing, synchronization and redistribution are permitted without
-required attribution. Suggested courtesy credit: “Happy Whistling Ukulele” by
+required attribution. Suggested courtesy credit: “Lovely Piano Song” by
 Rafael Krux, via FreePD (CC0 1.0).
 
-The [archived original catalog](https://web.archive.org/web/20250228145011/https://freepd.com/upbeat.php)
+The owner selected **piano option A** over the acoustic-guitar comparison. This
+calm solo-piano recording replaces the earlier jaunty ukulele/whistling track;
+the picture, scene-effect synthesis and cue timing remain unchanged.
+
+The [archived original catalog](https://web.archive.org/web/20250219215824/https://freepd.com/romantic.php)
 identifies the track and composer and permits commercial and non-commercial use.
-FreePD has closed, so the complete 123.2181-second, 320kbps MP3 was obtained from
-the [public FreePD mirror](https://a.ocv.me/pub/stuff/music/freepd/upbeat/Happy%20Whistling%20Ukulele.mp3),
+Its header states “100% Free Music - Creative Commons 0”, and the track entry
+says “Written by Rafael Krux” and permits commercial and non-commercial use.
+FreePD has closed, so the complete 95.787-second, 320kbps MP3 was obtained from
+the [public FreePD mirror](https://a.ocv.me/pub/stuff/music/freepd/romantic/Lovely%20Piano%20Song.mp3),
 whose [preserved license statement](https://a.ocv.me/pub/stuff/music/freepd/README.md)
 reads: “This music is all licensed CC0 1.0 Universal Public Domain Dedication.”
-The [independent catalog](https://uncommonear.com/t/fp-8217057a8f/happy-whistling-ukulele-by-rafael-krux)
-also identifies this composition as CC0. Its audio player is only a 30-second
-preview and is **not** the bundled file.
+The [independent catalog](https://creazilla.com/media/audio/7957042/lovely-piano-song)
+also identifies the title, Rafael Krux and FreePD as the source. The archived
+original publisher's CC0 statement, not the independent listing, is the license
+evidence.
 
 `provenance.json` records the exact download, catalog and license URLs, retrieval
 date and SHA-256. The renderer checks the bundled file's hash before use and

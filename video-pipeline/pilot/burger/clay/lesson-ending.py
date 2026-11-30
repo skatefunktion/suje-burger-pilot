@@ -113,7 +113,9 @@ def append(source, work):
         'first_64s_decoded_picture_and_timestamps':'identical to revised base export',
         'first_64s_framemd5_sha256':hashlib.sha256(original_picture).hexdigest(),
         'soundtrack':music_report,
-        'music':'Full replacement: CC0 Happy Whistling Ukulele by Rafael Krux plus original synthesized scene Foley; 65–72s fade. AAC.',
+        'music':(f"Full replacement: {music_report['music']['title']} by "
+            f"{music_report['music']['creator']} ({music_report['music']['license']}) "
+            'plus original synthesized scene Foley; 65–72s fade. AAC.'),
         'full_decode':'passed', 'streams':info['streams']}
     (work/'lesson-export-review.json').write_text(json.dumps(report, indent=2))
     print(json.dumps({k:v for k,v in report.items() if k!='streams'}), flush=True)
