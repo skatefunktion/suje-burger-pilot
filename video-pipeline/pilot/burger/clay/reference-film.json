@@ -9,8 +9,8 @@
   },
   "ending": {
     "duration": 8,
-    "text": "한 끼에 담긴 시간과 정성\n음식은 소중한 자원이에요.\n먹을 만큼만 덜어 먹어요.",
-    "scope": "Owner-approved eight-second lesson coda after the 64-second source-timed film. First 64s picture timing unchanged. Approved audio exception: crossfade the last source second (63–64s) into an eight-second fading reprise; music before 63s is unchanged in the lossless mix, then encoded to AAC. The separate 64s base still copies the original AAC payload."
+    "text": "한 끼에 담긴 시간과 정성\n음식은 소중한 자원이에요.",
+    "scope": "Owner-approved eight-second lesson coda after the 64-second source-timed film. First 64s picture timing unchanged. The 72s review replaces all source music with CC0 Happy Whistling Ukulele by Rafael Krux and originally synthesized scene effects, fading out over 65–72s. The separate 64s base still copies the original AAC payload."
   },
   "localization": {
     "place": "대관령 목초지",

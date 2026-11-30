@@ -1,4 +1,4 @@
-"""Append the owner-approved food-value coda, crossfading the final music second.
+"""Append the owner-approved food-value coda with new CC0 music and scene Foley.
 
 Run restyle-reference.py first, then:
   python3 lesson-ending.py /path/to/reference.mp4 /path/to/render-work
@@ -20,6 +20,9 @@ HERE = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location('reference_clay', HERE/'restyle-reference.py')
 REF = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(REF)
+SOUND_SPEC = importlib.util.spec_from_file_location('clay_soundtrack', HERE/'soundtrack.py')
+SOUND = importlib.util.module_from_spec(SOUND_SPEC)
+SOUND_SPEC.loader.exec_module(SOUND)
 SECONDS = REF.FILM['ending']['duration']
 TEXT = REF.FILM['ending']['text']
 
@@ -68,31 +71,6 @@ def coda_plate(clean, ink):
     return plate
 
 
-def pcm_prefix(path, seconds=63):
-    return subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(path),
-        '-map', '0:a:0', '-t', str(seconds), '-f', 's16le', '-'])
-
-
-def build_music(source, work):
-    """Keep music through 63s; crossfade 63–64s, then fade the 8s reprise.
-
-    A copied AAC prefix plus independently encoded tail had an audible restart.
-    The owner approved changing the last ~1s to make this transition clean.
-    Verify the lossless mix before AAC encoding, not a lossy PCM hash equality.
-    """
-    music = work/'lesson-music.wav'
-    graph = ('[0:a]atrim=end=64,asetpts=PTS-STARTPTS[original];'
-        '[0:a]atrim=start=55:end=64,asetpts=PTS-STARTPTS[reprise];'
-        '[original][reprise]acrossfade=d=1:c1=tri:c2=tri,'
-        'afade=t=out:st=64:d=8[music]')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(source),
-        '-filter_complex', graph, '-map', '[music]', '-ar', '48000', '-ac', '2',
-        '-c:a', 'pcm_s16le', str(music)], check=True)
-    original_pcm = pcm_prefix(source)
-    assert pcm_prefix(music) == original_pcm, 'Music before 63s changed in the mix'
-    return music, hashlib.sha256(original_pcm).hexdigest()
-
-
 def append(source, work):
     base = work/'kevin-burger-clay-ko-64s.mp4'
     assert REF.audio_hash(base) == REF.audio_hash(source), 'Base AAC must be unchanged'
@@ -112,13 +90,13 @@ def append(source, work):
     encoder.stdin.close()
     assert encoder.wait() == 0, 'Coda encoder failed'
 
-    music, music_hash = build_music(source, work)
+    music, music_report = SOUND.build(work)
     video_list = work/'lesson-video-concat.txt'
     video_list.write_text(f"file 'clay-picture.mp4'\nfile '{tail.name}'\n")
     output = work/'kevin-burger-clay-ko-72s.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0',
         '-i', str(video_list), '-i', str(music), '-map', '0:v:0', '-map', '1:a:0',
-        '-t', '72', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k',
+        '-t', '72', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
         '-movflags', '+faststart', str(output)], check=True)
 
     original_picture = picture_prefix(base)
@@ -134,8 +112,8 @@ def append(source, work):
         'lesson_seconds':SECONDS, 'lesson':TEXT, 'font':'Gowun Dodum Regular (selected B)',
         'first_64s_decoded_picture_and_timestamps':'identical to revised base export',
         'first_64s_framemd5_sha256':hashlib.sha256(original_picture).hexdigest(),
-        'lossless_mix_first_63s_pcm_sha256':music_hash,
-        'music':'Original music until 63s; approved 1s crossfade into 8s fading reprise. Audio re-encoded to AAC.',
+        'soundtrack':music_report,
+        'music':'Full replacement: CC0 Happy Whistling Ukulele by Rafael Krux plus original synthesized scene Foley; 65–72s fade. AAC.',
         'full_decode':'passed', 'streams':info['streams']}
     (work/'lesson-export-review.json').write_text(json.dumps(report, indent=2))
     print(json.dumps({k:v for k,v in report.items() if k!='streams'}), flush=True)

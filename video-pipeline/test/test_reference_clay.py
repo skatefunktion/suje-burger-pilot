@@ -187,16 +187,31 @@ class ReferenceClayChecks(unittest.TestCase):
             self.assertGreaterEqual(floor,830)
             if x>800:self.assertGreaterEqual(floor,900)
 
-    def test_minced_beef_is_a_connected_component_from_the_machine_lip(self):
+    def test_round_portions_form_at_the_outlet_then_detach_and_fall_to_the_belt(self):
         import cv2
-        for frame in (640,654,659,680,703):
-            image=self.processes.grinder(frame).astype(float)
+        p=self.processes
+        for start in p.PORTION_STARTS:
+            image=p.grinder(start+4).astype(float)
             meat=np.uint8((image[:,:,2]>image[:,:,0]*1.6)&
                 (image[:,:,2]>image[:,:,1]*1.4)&(image[:,:,2]>120))
             _,labels=cv2.connectedComponents(meat)
-            lip=set(labels[620:634,480:494].ravel())-{0}
-            hanging=set(labels[750:790,500:605].ravel())-{0}
-            self.assertTrue(lip&hanging,f'Meat is detached from the outlet at {frame}')
+            lip=set(labels[620:634,475:489].ravel())-{0}
+            ball=set(labels[665:675,517:527].ravel())-{0}
+            self.assertTrue(lip&ball,'Forming round portion must join the outlet')
+            # No permanent strand fan remains when the portion is in free fall.
+            falling=p.grinder(start+8).astype(float)[630:735,490:550]
+            self.assertFalse(np.any((falling[:,:,2]>falling[:,:,0]*1.6)&
+                (falling[:,:,2]>falling[:,:,1]*1.4)&(falling[:,:,2]>120)))
+        first=lambda n:next(i for i in p.press_items(n) if i[1]==0)
+        centers=np.array([first(n)[2] for n in range(644,650)])
+        self.assertTrue(np.all(centers[:,0]==p.BALL_FORM[0]))
+        self.assertTrue(np.all(np.diff(centers[:,1])>0),'Portion must fall downward')
+        self.assertTrue(np.all(np.diff(centers[:,1],n=2)>0),'Gravity accelerates the fall')
+        self.assertEqual(tuple(centers[-1]),p.BALL_LANDING)
+        belt=np.array([first(n)[2] for n in range(649,662)])
+        self.assertTrue(np.all(belt[:,1]==825),'Portion must rest on the belt')
+        np.testing.assert_allclose(np.diff(belt[:,0]),np.diff(belt[:,0])[0])
+        self.assertEqual(first(662)[0],'flat','Press the SAME portion at contact')
 
     def test_ingredient_glyphs_follow_two_columns_and_their_layer_centers(self):
         centers=(314,454,544,632,728,809,894,986)
@@ -494,6 +509,7 @@ class ReferenceClayChecks(unittest.TestCase):
     def test_coda_holds_the_intact_picture_and_then_fades_to_paper(self):
         spec=importlib.util.spec_from_file_location('ending',ROOT/'lesson-ending.py')
         ending=importlib.util.module_from_spec(spec);spec.loader.exec_module(ending)
+        self.assertEqual(ending.TEXT,'한 끼에 담긴 시간과 정성\n음식은 소중한 자원이에요.')
         clean=np.full((1080,1080,3),235,np.uint8)
         ink=[{'caption':1,'marker':1,'labels':[1]*8} for _ in range(REF.N)]
         previous=REF.text_frame(clean,REF.N-1,ink)
@@ -508,23 +524,29 @@ class ReferenceClayChecks(unittest.TestCase):
         final=ending.frame(clean,ending.SECONDS*REF.FPS-1)
         self.assertTrue(np.all(final==np.array((222,241,248),np.uint8)))
 
-    def test_coda_music_preserves_63s_before_crossfade_and_fades_to_silence(self):
+    def test_new_cc0_music_and_synchronized_foley_fill_72s_and_fade_to_silence(self):
         spec=importlib.util.spec_from_file_location('ending',ROOT/'lesson-ending.py')
         ending=importlib.util.module_from_spec(spec);spec.loader.exec_module(ending)
         with tempfile.TemporaryDirectory() as directory:
             work=Path(directory)
-            source=work/'source.wav'
-            subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i',
-                'sine=frequency=440:sample_rate=48000:duration=64',
-                '-ac','2',str(source)],check=True)
-            music,prefix=ending.build_music(source,work)
-            self.assertEqual(prefix,hashlib.sha256(ending.pcm_prefix(source)).hexdigest())
+            music,report=ending.SOUND.build(work)
+            self.assertEqual(report['music']['license'],'CC0-1.0')
+            self.assertFalse(report['source_audio_in_review_export'])
+            impacts=report['cues']
+            self.assertEqual([c['frame'] for c in impacts if c['kind']=='plop' and c['frame']<704],
+                [start+9 for start in self.processes.PORTION_STARTS])
+            self.assertEqual([c['frame'] for c in impacts if c['kind']=='press'],
+                [start+22 for start in self.processes.PORTION_STARTS])
             pcm=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',
                 str(music),'-f','s16le','-']),np.int16).reshape(-1,2).astype(float)
             self.assertEqual(len(pcm),72*48000)
             rms=lambda data:float(np.sqrt(np.mean(data*data)))
             self.assertLess(rms(pcm[-4800:]),rms(pcm[64*48000:65*48000])*.02)
-            self.assertGreater(rms(pcm[63*48000:64*48000]),100,'Gap at the join')
+            self.assertLess(np.max(np.abs(pcm)),32767*.9,'Clipped/overloud mix')
+            self.assertTrue(np.all(np.abs(pcm[-1])<=2),'Click at the final sample')
+            for second in range(1,70):
+                self.assertGreater(rms(pcm[second*48000:(second+1)*48000]),100,
+                    f'Missing soundtrack at {second}s')
 
 
 if __name__ == '__main__':

@@ -66,8 +66,10 @@ blender -b -t 4 --python video-pipeline/pilot/burger/clay/sculpt-harvest.py -- /
 python3 video-pipeline/pilot/burger/clay/pack-harvest.py /path/to/render-directory
 ```
 
-The grinder emits one portion per synchronized press stroke. A portion changes
-from ball to pressed disc **once**, behind the die, then travels onto the output.
+The grinder forms one round portion at the outlet, cuts its connecting strands,
+then drops it under gravity onto the moving belt. It travels at belt speed to
+the synchronized die, changes from ball to pressed disc **once**, behind the
+die, then travels onto the output. Four complete trajectories fit the source shot.
 The finished stack uses opaque meat mattes and visible cream separator sheets,
 as in the source, rather than overlapping translucent copies of the same image.
 
@@ -176,10 +178,10 @@ Cattle retain their complete authored silhouette; only eyelid blinks are added.
 The rectangular neck cut and head rotation are removed, as is the grazing cow's
 sideways slide into a stationary calf. The newborn belongs only to the birth/
 standing scenes. Distant grazing cattle are anchored by hoof level on the grass,
-not by their sprite center over the tree. The grinder's meat strands connect
-continuously through a shaded clay outlet bend to the machine's actual lip,
-rather than bobbing as a detached clump in empty space. The bend samples the
-red meat sculpt's actual colors instead of using a differently colored connector.
+not by their sprite center over the tree. The grinder's short meat strands connect
+the forming ball to the actual lip, then detach for its fall; no hanging fan
+remains after cutting. They sample the red meat sculpt's actual colors instead
+of using a differently colored connector.
 The sowing tractor's nose points right, matching the measured source trajectory
 (proxy x=168 at frame 328 to x=280 at 370). The grain truck faces left on arrival
 and waits under the pipe, rather than reversing away in the last second.
@@ -191,14 +193,16 @@ the selected Gowun Dodum text, then fades the picture to warm paper in the last
 second. The lesson reads:
 
 > 한 끼에 담긴 시간과 정성<br>
-> 음식은 소중한 자원이에요.<br>
-> 먹을 만큼만 덜어 먹어요.
+> 음식은 소중한 자원이에요.
 
 The 64s base export still copies and verifies the complete original AAC payload.
-For the **72s review deliverable**, the owner approved changing the final source
-music second: a crossfade at 63–64s joins an eight-second fading reprise. The
-lossless music mix is checked against the source through 63s before encoding
-to AAC. This deliverable does **not** claim byte-identical source audio.
+For the **72s review deliverable**, the owner requested replacement music and
+scene effects. `soundtrack.py` mixes **Happy Whistling Ukulele by Rafael Krux
+(CC0 1.0)** with original synthesized scene sounds, and fades over 65–72s.
+The original film's audio is not present in this review mix. Music provenance,
+license evidence and checksum are bundled in [`audio/`](audio/README.md).
+The 48kHz stereo mix targets −17 LUFS and −1.5 dBTP before AAC encoding.
+Drop/press impacts follow the actual rendered portion state transitions.
 Its first 1,536 decoded frames and timestamps are verified against the base
 export, preserving the first 64s picture timing and all revised scene information.
 
@@ -229,7 +233,7 @@ Output: `kevin-burger-clay-ko-64s.mp4`, `export-review.json`, and one review fra
 per section. Generated outputs and the original MP4 remain outside Git.
 The ending command additionally produces `kevin-burger-clay-ko-72s.mp4`,
 `lesson-export-review.json` and a lesson review frame; it checks packet-preserved
-picture/timestamps, pre-crossfade lossless audio, duration/frame count, and full decode.
+picture/timestamps, music provenance, duration/frame count, fade and full decode.
 
 Run authoring checks with `python3 -m unittest discover -s video-pipeline/test -p 'test_reference_clay.py'`.
 

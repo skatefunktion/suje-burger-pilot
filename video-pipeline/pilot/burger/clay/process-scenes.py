@@ -163,55 +163,56 @@ def harvest(frame):
 
 
 GRINDER_OUTLET=(486,626)
+PORTION_STARTS=(640,650,660,670)
+BALL_FORM=(522,670)
+BALL_LANDING=(522,825)  # 58px round portion rests on the belt at y=854.
 
 
-def grinder_flow(canvas):
-    """Attach authored meat strands to the actual outlet, not empty air."""
-    strands=part('grinder-actors.webp',2,width=130)
-    rgb,alpha,_=strands;h,w=alpha.shape
-    origin=np.array((485,647))
-    # Each clay rope starts inside the metal lip and joins an opaque texel of
-    # the fan. The source asset supplies its surface and constant silhouette.
-    for i,x in enumerate(np.linspace(w*.23,w*.57,7)):
-        column=round(x);ys=np.flatnonzero(alpha[:,column]>180)
-        if not len(ys):continue
-        end=origin+np.array((column,int(ys[0])+8))
-        start=np.array(GRINDER_OUTLET)+np.array((-6,(i-3)*3))
-        control=np.array((end[0],GRINDER_OUTLET[1]-2))
+def grinder_flow(canvas,frame):
+    """Feed a forming portion, then cut the strands before that portion falls."""
+    forming=next((item for item in press_items(frame) if item[0]=='forming'),None)
+    if forming is None:return
+    _,_,center,age=forming
+    radius=29*(.25+.75*ease(age/4))
+    rgb,alpha,_=part('grinder-actors.webp',0,width=58)
+    red=(alpha>200)&(rgb[:,:,2]>rgb[:,:,1]*1.5)
+    colour=np.median(rgb[red],axis=0)
+    for i in range(6):
+        start=np.array(GRINDER_OUTLET)+np.array((-6,(i-2.5)*2))
+        end=np.array(center)+np.array(((i-2.5)*3,-radius*.65))
+        control=np.array((end[0],GRINDER_OUTLET[1]+i))
         t=np.linspace(0,1,30)[:,None]
         curve=np.int32((1-t)**2*start+2*(1-t)*t*control+t*t*end)
-        # Sample the same sculpt at the join. The old hard-coded salmon
-        # connector looked like a second kind of meat beside the red fan.
-        patch=rgb[max(0,int(ys[0])):int(ys[0])+16,max(0,column-3):column+4]
-        matte=alpha[max(0,int(ys[0])):int(ys[0])+16,max(0,column-3):column+4]
-        colour=np.median(patch[matte>180],axis=0)
-        shade=tuple(int(v) for v in colour*.76)
-        body=tuple(int(v) for v in colour)
-        light=tuple(int(v) for v in np.minimum(255,colour*1.06))
-        cv2.polylines(canvas,[curve],False,shade,8,cv2.LINE_AA)
-        cv2.polylines(canvas,[curve],False,body,6,cv2.LINE_AA)
-        cv2.polylines(canvas,[curve],False,light,2,cv2.LINE_AA)
-    R.place(canvas,strands,origin+np.array((w/2,h/2)))
+        for multiplier,width in ((.7,6),(1,4),(1.12,1)):
+            ink=tuple(int(v) for v in np.minimum(255,colour*multiplier))
+            cv2.polylines(canvas,[curve],False,ink,width,cv2.LINE_AA)
 
 
 def press_items(frame):
-    """One portion per press stroke, with a single ball -> patty handoff."""
+    """One continuous portion: extrude, detach, fall, belt, press, stack."""
     items=[]
-    for index,start in enumerate((646,656,666,676)):
+    for index,start in enumerate(PORTION_STARTS):
         age=frame-start
         if age<0:continue
-        if age<17:
-            # Conveyor ends below the die, not half a patty-width before it.
-            items.append(('ball',index,(470+345*ease(age/17),846),age))
-        elif age<21:
+        if age<=4:
+            items.append(('forming',index,BALL_FORM,age))
+        elif age<9:
+            u=(age-4)/5
+            items.append(('falling',index,(BALL_FORM[0],
+                BALL_FORM[1]+(BALL_LANDING[1]-BALL_FORM[1])*u*u),age))
+        elif age<22:
+            # Constant belt velocity starts only AFTER contact with its surface.
+            x=BALL_LANDING[0]+(815-BALL_LANDING[0])*(age-9)/13
+            items.append(('ball',index,(x,BALL_LANDING[1]),age))
+        elif age<26:
             # The die occludes the instantaneous sculpt swap at full pressure.
-            items.append(('flat',index,(815,855),age))
-        elif age<27:
+            items.append(('flat',index,(815,831),age))
+        elif age<32:
             # Carry the pressed disc onto the receiving stack. Finish above
             # its landing spot before lowering it; never ghost through a disc.
-            u=ease((age-21)/6)
+            u=ease((age-26)/6)
             items.append(('flat',index,(815+(974-815)*u,
-                855+(17-index*16)*u-18*np.sin(np.pi*u)),age))
+                831+(41-index*16)*u-18*np.sin(np.pi*u)),age))
         else:
             items.append(('stack',index,(974,872-index*16),age))
     return items
@@ -232,12 +233,15 @@ def opaque_patty():
 
 def grinder(frame):
     canvas=plate('grinder-empty.webp').copy()
-    grinder_flow(canvas)
-    ball=part('grinder-actors.webp',0,width=45)
+    grinder_flow(canvas,frame)
+    ball=part('grinder-actors.webp',0,width=58)
     flat=opaque_patty()
     for kind,index,center,age in press_items(frame):
-        if kind=='ball':
-            R.place(canvas,similarity(ball,angle=-age*18),center)
+        if kind in ('forming','falling','ball'):
+            scale=.25+.75*ease(age/4) if kind=='forming' else 1
+            # A round clump grows at the outlet, then moves intact under gravity.
+            # It does not appear from nowhere halfway along the conveyor.
+            R.place(canvas,similarity(ball,scale=scale),center)
         else:
             if kind=='stack':
                 # Real, opaque separator sheets distinguish the source's
@@ -248,11 +252,11 @@ def grinder(frame):
                 cv2.polylines(canvas,[paper],True,(170,189,200),1,cv2.LINE_AA)
             R.place(canvas,flat,center)
     # The moving cylinder/foot is independent of the fixed support beam.
-    # Contact is synchronized to the same ten-frame portion schedule.
-    phase=(frame-646)%10
-    yy=705+145*max(0,1-abs(phase-7)/2) if frame>=661 else 705
-    cv2.line(canvas,(815,round(yy-430)),(815,round(yy-15)),(125,132,134),7,cv2.LINE_AA)
-    cv2.line(canvas,(813,round(yy-430)),(813,round(yy-15)),(193,201,203),2,cv2.LINE_AA)
+    # Full contact coincides with each portion's ball-to-patty handoff.
+    depth=max(max(0,1-abs(frame-(start+22))/2) for start in PORTION_STARTS)
+    yy=716+93*depth
+    cv2.line(canvas,(815,430),(815,round(yy-15)),(125,132,134),7,cv2.LINE_AA)
+    cv2.line(canvas,(813,430),(813,round(yy-15)),(193,201,203),2,cv2.LINE_AA)
     whole=part('grinder-actors.webp',3,width=110)
     rgb,alpha,_=whole;h=alpha.shape[0]
     foot=rgb[round(h*.75):],alpha[round(h*.75):],(0,0)
