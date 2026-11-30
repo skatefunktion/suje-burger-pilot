@@ -182,8 +182,8 @@ def evidence(output,dest):
             assert im.size==(SIZE,SIZE), (i,im.size)
     sheet(dest,OUT/"rice-13-shots.jpg")
     with ZipFile(OUT/"rice-13-frames.zip","w",ZIP_STORED) as z:
-        for i in range(1,len(SHOTS)+1):
-            z.write(dest/f"{i:02d}.png",f"{i:02d}-{stamp(STARTS[i]).replace(':','m')}s.png")
+        for i,t in enumerate(STARTS,1):
+            z.write(dest/f"{i:02d}.png",f"{i:02d}-{stamp(t).replace(':','m')}s.png")
 
 def main():
     args=argparse.ArgumentParser(description=__doc__)
