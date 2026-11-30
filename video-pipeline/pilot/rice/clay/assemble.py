@@ -116,11 +116,16 @@ def composite(path,shot,phase):
     return Image.alpha_composite(art,overlay(shot,state)).convert("RGB")
 
 def storyboard_preview(folders,destination):
+    rendered=[]
     for shot,(_,_,t) in enumerate(SHOTS,1):
         filename=f"{shot:02}.png"
-        p=next(folder/filename for folder in folders if (folder/filename).is_file())
-        composite(p,shot,round(t*RATE)).save(destination/filename)
-    sheet(destination,destination/"preview-sheet.jpg")
+        path=next((folder/filename for folder in folders if (folder/filename).is_file()),None)
+        if path is not None:
+            composite(path,shot,round(t*RATE)).save(destination/filename)
+            rendered.append(shot)
+    if not rendered:
+        raise FileNotFoundError(f"No preview frames in {folders}")
+    sheet(destination,destination/"preview-sheet.jpg",rendered)
 
 def render(folders,output):
     paths=[(shot,i,source(shot,i+1,folders))
@@ -152,20 +157,22 @@ def render(folders,output):
     if rc:
         raise subprocess.CalledProcessError(rc,out_args)
 
-def sheet(dest,output):
+def sheet(dest,output,shots=range(1,len(SHOTS)+1)):
     card=356
     pad=28
-    page=Image.new("RGB",(pad+4*(card+pad),1732),PAPER)
+    rows=(len(shots)+3)//4
+    page=Image.new("RGB",(pad+4*(card+pad),140+rows*(card+42)),PAPER)
     d=ImageDraw.Draw(page)
     d.text((pad,27),"밥 한 공기",font=font(56),fill=INK)
     d.text((pad+3,95),"장면 확인용  ·  볍씨에서 밥상까지",font=font(30),fill=SEPIA)
-    for i,(when,_,_) in enumerate(SHOTS):
-        with Image.open(dest/f"{i+1:02}.png") as raw:
+    for i,shot in enumerate(shots):
+        when=SHOTS[shot-1][0]
+        with Image.open(dest/f"{shot:02}.png") as raw:
             thumb=raw.convert("RGB").resize((card,card),Image.Resampling.LANCZOS)
         x=pad+(i%4)*(card+pad)
         y=147+(i//4)*(card+42)
         page.paste(thumb,(x,y))
-        note=f"{i+1:02}  ·  {stamp(STARTS[i])}"
+        note=f"{shot:02}  ·  {stamp(STARTS[shot-1])}"
         if when: note+=f"  ·  {when}"
         d.text((x+2,y+card+7),note,font=font(24),fill=INK)
     page.save(output,quality=94,optimize=True)

@@ -16,7 +16,7 @@ python3 assemble.py
 python3 verify.py
 ```
 
-Render one or more shots with `-- 1 6 13` appended to the Blender command. Set `PREVIEW=1 RES=640` for quick stills, then `python3 assemble.py --preview` for the captioned contact sheet. Preview resolution settings do not generate production exposures. The encoder stops if any required exposure is missing.
+Render one or more shots with `-- 1 6 13` appended to the Blender command. Set `PREVIEW=1 RES=640` for quick stills, then `python3 assemble.py --preview` for a captioned contact sheet of the available stills. Preview resolution settings do not generate production exposures. The encoder stops if any required exposure is missing.
 
 The resulting MP4, contact sheet, and 13 PNGs extracted from the MP4 (ZIP) are under `out/`. Use `python3 verify.py --storyboard /path/to/storyboard-rice.md` to check the caption and timestamp transcription against the approved Markdown.
 
