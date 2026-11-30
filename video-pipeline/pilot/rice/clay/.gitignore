@@ -1,0 +1,5 @@
+/.venv/
+/frames/
+/preview/
+/out/
+/__pycache__/
