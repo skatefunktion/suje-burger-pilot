@@ -1,5 +1,6 @@
 // Node-only presentation based on the owner's confirmed Kevin Ngo reference.
 // The comparison page deliberately retains its separate review-card layout.
+import { fileURLToPath } from 'node:url';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { createBurgerScenes } from '../scenes.mjs';
 import { createCanvasKit } from '../../../scenes/canvas-kit.mjs';
@@ -27,7 +28,7 @@ export function referenceTimeLabel(index, current) {
 }
 
 async function removeStudioBackdrop(image, asset, pose) {
-  const matte = await loadImage(new URL(`./assets/mattes/${asset}-${pose}.png`, import.meta.url).pathname);
+  const matte = await loadImage(fileURLToPath(new URL(`./assets/mattes/${asset}-${pose}.png`, import.meta.url)));
   if (matte.width !== image.width || matte.height !== image.height) {
     throw new Error(`Matte dimensions do not match ${asset}-${pose}`);
   }

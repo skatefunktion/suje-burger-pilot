@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import { paintFrame, frameCount } from '../../../queue/frames.mjs';
 import { episode as flat } from '../episode.mjs';
@@ -11,7 +12,7 @@ for (const weight of ['Regular', 'Bold']) {
     throw new Error('Install fonts-noto-cjk before rendering the comparison');
   }
 }
-const output = resolve(process.argv[2] ?? new URL('../../../out/clay-study/', import.meta.url).pathname);
+const output = resolve(process.argv[2] ?? fileURLToPath(new URL('../../../out/clay-study/', import.meta.url)));
 await mkdir(output, { recursive: true });
 const canvas = createCanvas(960, 540);
 const scenes = clay.createScenes(canvas.getContext('2d'), createCanvasKit(canvas.getContext('2d')));
