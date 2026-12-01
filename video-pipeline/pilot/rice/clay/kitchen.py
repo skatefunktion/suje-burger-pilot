@@ -220,11 +220,11 @@ def deliver(fps):
     key(v,street_start,loc=(-2.96,-.92,.287)); key(v,round(fps*2.24),loc=(.19,-.92,.287))
     for q in w:
         key(q,street_start,rot=(0,0,0)); key(q,round(fps*2.24),rot=(0,12.7,0))
-    customer=person((-.50,-.32,.362),street,shirt="cloth",pants="night",hat=None,angle=-.24,scale=.66,
+    customer=person((-1.36,-.67,.290),street,shirt="cloth",pants="night",hat=None,angle=-.24,scale=.66,
                     arm_l=((- .26,-.18,1.14),(- .17,-.35,1.04)),
                     arm_r=((.32,-.18,1.18),(.17,-.35,1.04)))
-    key(customer,round(fps*2.53),loc=(-.50,-.33,.362))
-    key(customer,round(fps*3.31),loc=(-.88,-.24,.362),rot=(0,0,-.43))
+    key(customer,round(fps*2.53),loc=(-1.36,-.67,.290))
+    key(customer,round(fps*3.31),loc=(-1.67,-.62,.290),rot=(0,0,-.43))
     sack((0,-.475,.757),customer,.84)
     interior=room(grp())
     b=grp((.26,-.24,1.02),interior); sack((0,0,0),b,1.18,-.08)
