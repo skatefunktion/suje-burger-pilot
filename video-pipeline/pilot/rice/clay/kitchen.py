@@ -209,6 +209,8 @@ def deliver(fps):
     carrier,tires=truck((-.69,-1.60,.66),road,"bags","teal")
     carrier.scale=(.73,)*3
     street_start=1+round(fps*.92)
+    parked=round(fps*2.24)
+    cut=round(fps*3.41)+1
     key(carrier,1,loc=(-1.41,-1.60,.66)); key(carrier,street_start,loc=(2.26,-1.60,.66),linear=True)
     for q in tires:
         key(q,1,rot=(0,0,0)); key(q,street_start,rot=(0,14.6,0),linear=True)
@@ -217,20 +219,21 @@ def deliver(fps):
     storefront(street)
     v,w=truck((-2.42,-.92,.284),street,"bags","teal")
     v.scale=(.69,)*3
-    key(v,street_start,loc=(-2.96,-.92,.287)); key(v,round(fps*2.24),loc=(.19,-.92,.287))
+    key(v,street_start,loc=(-2.96,-.92,.287)); key(v,parked,loc=(.19,-.92,.287))
     for q in w:
-        key(q,street_start,rot=(0,0,0)); key(q,round(fps*2.24),rot=(0,12.7,0))
+        key(q,street_start,rot=(0,0,0)); key(q,parked,rot=(0,12.7,0))
+    visible(street,street_start,cut)
     customer=person((-1.36,-.67,.290),street,shirt="cloth",pants="night",hat=None,angle=-.24,scale=.66,
                     arm_l=((- .26,-.18,1.14),(- .17,-.35,1.04)),
                     arm_r=((.32,-.18,1.18),(.17,-.35,1.04)))
     key(customer,round(fps*2.53),loc=(-1.36,-.67,.290))
     key(customer,round(fps*3.31),loc=(-1.67,-.62,.290),rot=(0,0,-.43))
     sack((0,-.475,.757),customer,.84)
+    visible(customer,parked,cut)
     interior=room(grp())
     b=grp((.26,-.24,1.02),interior); sack((0,0,0),b,1.18,-.08)
     sleeve=hand((.23,-.22,.86),b,rot=(.4,0,-1.38),sleeve="cloth")
-    cut=round(fps*3.41)+1
-    visible(street,street_start,cut); visible(interior,cut)
+    visible(interior,cut)
     key(b,cut,loc=(.26,-.24,1.36)); key(b,cut+4,loc=(.26,-.24,.949))
     visible(sleeve,cut,cut+7)
     close=cam((.56,-7.9,5.77),(.24,0,1.38),3.29)
