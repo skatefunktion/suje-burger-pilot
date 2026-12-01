@@ -46,11 +46,11 @@ def labels(d,shot,t):
         case 8: legend(d,"낟알 말리기",680,889)
         case 9:
             if t<round(5.15*RATE)/RATE:
-                words=(("껍질 붙은 낟알",265,.0),("현미",540,round(1.2*RATE)/RATE),("흰쌀",817,round(2.75*RATE)/RATE))
+                words=(("껍질 붙은 낟알",170,.0),("현미",540,round(1.2*RATE)/RATE),("흰쌀",905,round(2.75*RATE)/RATE))
                 for text,x,when in words:
                     if t>=when:
                         legend(d,text,x,800,27)
-                for x,(_,_,when) in zip((417,670),words[1:]):
+                for x,(_,_,when) in zip((356,723),words[1:]):
                     if t>=when:
                         d.line((x-14,800,x+14,800),fill=SEPIA,width=2)
                         d.line((x+5,791,x+14,800,x+5,809),fill=SEPIA,width=2)

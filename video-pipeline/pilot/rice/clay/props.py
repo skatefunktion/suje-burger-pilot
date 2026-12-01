@@ -183,6 +183,18 @@ def wheel(x,y,z,r,parent):
         box((r*.96*math.sin(a),0,r*.96*math.cos(a)),(r*.21,r*.72,r*.145),"tire",g,r=.015).rotation_euler.y=a
     return g
 
+def cab_driver(pos,parent,shirt,hat,scale=1):
+    g=grp(pos,parent)
+    g.scale=(scale,)*3
+    ell((-.046,0,.075),(.077,.026,.078),shirt,g)
+    ell((-.046,0,.176),(.054,.028,.061),"skin",g)
+    ell((-.064,.002,.195),(.046,.027,.041),"hair",g)
+    ell((-.023,-.013,.199),(.061,.023,.028),hat,g)
+    ell((-.011,-.026,.180),(.008,.007,.010),"ink",g)
+    capsule((-.017,-.003,.104),(.085,-.005,.088),.019,shirt,g)
+    wheel=roundtube((.092,-.002,.111),.035,.015,"tire",g)
+    wheel.rotation_euler.x=math.pi/2
+
 def truck(pos,parent=None,load="husk",color="teal",angle=0):
     g=grp(pos,parent); g.rotation_euler.z=angle
     box((0,0,.38),(2.78,.97,.22),"heel",g)
@@ -194,10 +206,13 @@ def truck(pos,parent=None,load="husk",color="teal",angle=0):
     box((1.33,0,1.125),(.13,.83,.33),"shadowglas",g,r=.049)
     box((1.376,0,1.135),(.085,.74,.251),"window",g,r=.042)
     for y in (-1,1):
-        box((.90,y*.484,1.14),(.56,.043,.288),"window",g,r=.057)
+        box((.90,y*.484,1.14),(.61,.045,.310),"night",g,r=.05)
+        box((.90,y*.516,1.14),(.54,.023,.259),"shadowglas",g,r=.039)
         box((.90,y*.515,.83),(.193,.035,.041),"steel",g)
         box((1.25,y*.616,1.09),(.155,.111,.131),"heel",g)
         box((1.41,y*.335,.727),(.095,.205,.126),"ivory",g)
+        box((.66,y*.513,.857),(.024,.019,.241),"sand" if color=="cream" else "deep",g,r=.008)
+    cab_driver((.931,-.54,1.015),g,"slate","night",.91)
     box((1.433,0,.61),(.148,1.0,.128),"steel",g)
     box((1.45,0,.80),(.035,.29,.075),"heel",g)
     box((-.49,0,.58),(1.79,1.13,.19),color,g)

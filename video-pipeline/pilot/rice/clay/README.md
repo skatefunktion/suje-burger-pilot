@@ -4,6 +4,8 @@ This standalone pilot renders the [approved Korean storyboard](https://github.co
 
 The export is 1080×1080, 24 fps, and 72 seconds. The clay moves at six authored exposures per second, using frame holds rather than optical flow or warping. Seasonal changes swap intact models. The final second fades to paper color.
 
+The revised sets use the [burger clay episode](https://github.com/skatefunktion/suje-burger-pilot/pull/15) as a visual reference: fields, streets, and indoor sets extend past the frame, while the machinery and actors remain large enough to read. The rice scenes use original geometry and repeat landscape features across the growing season.
+
 ## Reproduce the export
 
 Use Blender 3.x with EEVEE (tested on 3.0.1), FFmpeg/FFprobe with H.264 and AAC, and Python 3.10+ with NumPy, SciPy and Pillow.

@@ -11,15 +11,16 @@ rng = random.Random(534)
 F = bpy.data.fonts.load(str(__import__("pathlib").Path(__file__).with_name("GowunDodum-Regular.ttf")))
 
 P = {
-    "paper":"eddbc0","cream":"f4e6cd","rice":"fff4de","ivory":"f2e5cc","sand":"cfaa78",
-    "grove":"667747","leaf":"819845","tip":"a9b95c","grass":"a6a269","olive":"525e38",
-    "gold":"cd9a40","ochre":"bd792e","straw":"e7b969","husk":"c49353","bran":"a5784c",
+    "paper":"eddbc0","cream":"f4e6cd","rice":"f5ecdc","ivory":"ead9b9","sand":"c8a16d",
+    "grove":"526934","leaf":"6b883a","tip":"a2aa44","grass":"8b8146","olive":"425635",
+    "gold":"d1993e","ochre":"aa642c","straw":"e5b453","husk":"bd8645","bran":"a5784c",
     "soil":"775236","edge":"ab8455","wood":"ab7551","lightwood":"c5946e","brown":"584335",
     "ink":"3e3333","hair":"343033","skin":"d7a386","blush":"b96958","heel":"4b5352",
     "sage":"889c87","oliveblue":"6f8e79","teal":"477d71","water":"82aea0","ripple":"b9d1b7",
     "deep":"4b726a","jade":"599785","citron":"e8cf82","cloth":"cf8e68","rust":"bf6450",
-    "red":"a34743","slate":"53717c","night":"526767","steel":"a8b4ae","tire":"3f4442",
+    "red":"ab3829","slate":"476374","night":"404f52","steel":"a8b4ae","tire":"343732",
     "window":"a4c7c0","shadowglas":"67918e","clear":"c7dbc8","coffee":"6c4736",
+    "ridge":"718b8a","distantridge":"879eaa","earth":"927653","tile":"e0d2b4",
 }
 
 def linear(a):
@@ -34,10 +35,27 @@ def mat(name, alpha=1):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*c, alpha)
     m.use_nodes = True
-    p = m.node_tree.nodes.get("Principled BSDF")
+    nodes=m.node_tree.nodes; links=m.node_tree.links
+    p = nodes.get("Principled BSDF")
     p.inputs["Base Color"].default_value = (*c, 1)
     p.inputs["Roughness"].default_value = .82
     p.inputs["Specular"].default_value = .24
+    if alpha==1 and name not in {"water","ripple","window","shadowglas","clear","ink","hair"}:
+        coord=nodes.new("ShaderNodeTexCoord")
+        variation=nodes.new("ShaderNodeTexNoise")
+        variation.inputs["Scale"].default_value=8 if name=="paper" else 15
+        variation.inputs["Detail"].default_value=2
+        links.new(coord.outputs["Object"],variation.inputs["Vector"])
+        shades=nodes.new("ShaderNodeValToRGB")
+        shades.color_ramp.elements[0].color=(*(v*.83 for v in c),1)
+        shades.color_ramp.elements[1].color=(*(min(1,v*1.045) for v in c),1)
+        links.new(variation.outputs["Fac"],shades.inputs[0])
+        links.new(shades.outputs["Color"],p.inputs["Base Color"])
+        bump=nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value=.11 if name in {"paper","rice","skin"} else .15
+        bump.inputs["Distance"].default_value=.014
+        links.new(variation.outputs["Fac"],bump.inputs["Height"])
+        links.new(bump.outputs["Normal"],p.inputs["Normal"])
     if alpha < 1:
         p.inputs["Alpha"].default_value = alpha
         m.blend_method = "BLEND"
@@ -181,6 +199,7 @@ def setup(fps,res,engine="BLENDER_EEVEE"):
     scene.render.image_settings.file_format="PNG"; scene.render.image_settings.color_mode="RGB"
     scene.render.image_settings.compression=15
     scene.view_settings.view_transform="Standard"; scene.view_settings.look="None"
+    scene.view_settings.exposure=-.28
     scene.world.use_nodes=True
     scene.world.node_tree.nodes.get("Background").inputs[0].default_value=(.63,.57,.52,1)
     scene.world.node_tree.nodes.get("Background").inputs[1].default_value=.55
@@ -194,9 +213,9 @@ def setup(fps,res,engine="BLENDER_EEVEE"):
         w.cavity_ridge_factor=1.08; w.cavity_valley_factor=1.08
         w.curvature_ridge_factor=1.04; w.curvature_valley_factor=.6
         w.show_specular_highlight=False; scene.display.render_aa="8"
-    area("Large softbox",(-3,-4,8),850,6,(0,0,0))
-    area("Fill card",(5,-2,5),240,5,(0,0,0))
-    area("Warm rim",(-1,6,6),540,5,(0,0,0))
+    area("Large softbox",(-3,-4,8),820,5.2,(0,0,0))
+    area("Fill card",(5,-2,5),225,4.8,(0,0,0))
+    area("Warm rim",(-1,6,6),470,5,(0,0,0))
     box((0,0,-.30),(200,200,.58),"paper",r=.038)
 
 def cam(eye=(4.0,-8.8,6.5),at=(0,0,1.7),size=8.8):
