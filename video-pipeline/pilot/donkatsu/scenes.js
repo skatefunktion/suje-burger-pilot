@@ -165,16 +165,19 @@ function pig(x, y, s, seated = false, adult = false) {
     for (const dx of [57, 65]) oval(dx, seated ? -19 : -38, 2, 2.8, '#99615d');
   });
 }
-function person(x, y, s, coat, prop) {
+function person(x, y, s, coat, prop, exchange = false) {
   place(x, y, s, () => {
     oval(0, 0, 35, 9, '#4b342535');
     for (const dx of [-13, 5]) {
       block(dx, -46, 12, 43, '#4d5963', 4); block(dx - 3, -8, 16, 9, '#4d382b', 4);
     }
     block(-19, -91, 37, 49, coat, 10);
-    line([[-13,-83],[-26,-62],[-26,-50]], mix(coat, -15), 11);
-    line([[12,-83],[25,-62],[25,-51]], coat, 11);
-    clay(-25,-48,6,7,'#c48a62'); clay(25,-49,6,7,'#c48a62');
+    const serving = exchange && prop === 'chef';
+    const freeHand = serving ? [-38,-64] : [-25,-48];
+    const nearHand = exchange ? [38,-54] : [25,-49];
+    line([[-13,-83],[-26,-62],freeHand], mix(coat, -15), 11);
+    line([[12,-83],[25,-62],nearHand], coat, 11);
+    clay(...freeHand,6,7,'#c48a62'); clay(...nearHand,6,7,'#c48a62');
     clay(0,-106,17,21,'#c28b65');
     oval(0,-116,17,11,'#3e312d');
     if (prop === 'hat' || prop === 'crop') {
@@ -183,11 +186,16 @@ function person(x, y, s, coat, prop) {
       block(-13,-138,26,15,'#f8e9cb',5); clay(0,-137,17,8,'#f3e6cf');
       rect(-10,-86,20,37,'#eadcc5',3);
     }
-    oval(-6,-106,1.5,2,'#372b27'); oval(6,-106,1.5,2,'#372b27');
-    line([[-4,-98],[0,-97],[4,-98]], '#985a4b', 1.2);
+    const gaze = exchange ? 7 : 0;
+    oval(gaze-6,-106,1.5,2,'#372b27'); oval(gaze+6,-106,1.5,2,'#372b27');
+    line([[gaze-4,-98],[gaze,-97],[gaze+4,-98]], '#985a4b', 1.2);
     if (prop === 'crate') block(11,-61,34,24,'#b5894e',4);
     if (prop === 'crop') cabbage(24,-52,.45);
-    if (prop === 'chef') { clay(27,-51,17,5,'#f1e4c8'); clay(25,-56,10,5,'#b87536'); }
+    if (prop === 'chef') {
+      const [px,py] = serving ? [-40,-70] : [27,-51];
+      clay(px,py,17,5,'#f1e4c8'); clay(px-2,py-5,10,5,'#b87536');
+      if (serving) mound(px+9,py-4,'cabbage',.13);
+    }
     if (prop === 'eggs') { block(12,-61,33,14,'#a17d5f',3); for (let j = 0; j < 3; j++) egg(18 + j * 8,-63,.28); }
   });
 }
@@ -205,8 +213,11 @@ function barn(stage) {
   }
   for (const yy of [307, 343]) block(0, yy, 540, 9, '#8a674e', 4);
   for (const xx of [37, 178, 344, 506]) block(xx, 284, 13, 105, '#89664e', 3);
-  if (stage < 2) { pig(171, 445, 1.64, false, true); pig(337, 462, .83, stage === 0); }
-  else {
+  if (stage < 2) {
+    pig(171, 445, 1.64, false, true);
+    if (stage === 0) pig(375, 466, .88, true);
+    else pig(342, 452, -.96);
+  } else {
     person(122, 444, 1.12, '#637a71', 'crate');
     block(157, 416, 123, 30, '#746e65', 7); oval(218, 417, 56, 8, '#a98757');
     pig(390, 444, -1.16, false, true);
@@ -467,12 +478,20 @@ function shop() {
   person(307,428,.68,'#ac6f5d');
   vehicle('truck',484,456,-.58);
 }
-function lineup(final) {
+function lineup() {
   const roles = [['#6f8478','hat'],['#a76c4c','hat'],['#868778','eggs'],
     ['#657d70','crop'],['#758b9b','crate'],['#b07958','chef']];
   for(const [i,[color,prop]] of roles.entries()) {
-    person(59 + i*84,411 - (final && i > 3 ? 2 : 0),1.05,color,prop);
+    person(59 + i*84,411,1.05,color,prop);
   }
+}
+function handoff() {
+  block(217,330,102,57,'#b5894e',7);
+  polygon([[218,331],[235,317],[313,317],[319,331]],'#d8b178');
+  rect(263,318,13,30,'#ebcc8e',2);
+  rect(278,348,25,15,'#f3dfb3',3);
+  person(154,465,2.18,'#758b9b',null,true);
+  person(381,465,-2.18,'#b07958','chef',true);
 }
 
 const scenes = [
@@ -497,8 +516,8 @@ const scenes = [
   [1152, '튀기기', '빵가루를 입힌 등심을 노릇하게 튀겨요.', frying],
   [1216, '담아 내기', '양배추와 밥을 곁들이고 소스를 얹어요.', () => plate(false,true)],
   [1280, '', '점심시간.', shop],
-  [1344, '', '한 접시에 여러 사람의 손길이 담겨요.', () => lineup(false)],
-  [1408, '', '누군가 기르고, 나르고, 요리했어요.', () => lineup(true)],
+  [1344, '', '한 접시에 여러 사람의 손길이 담겨요.', lineup],
+  [1408, '', '누군가 기르고, 나르고, 요리했어요.', handoff],
   [1472, '', '바삭한 한 입이 되기까지.', () => plate(true)],
   [1536, '', '한 끼에 담긴 시간과 정성\n음식은 소중한 자원이에요.', () => plate(true)],
 ];
