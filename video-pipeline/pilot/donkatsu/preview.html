@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>돈까스 한 접시 — 스토리보드</title>
+<style>
+  @font-face { font-family: Storyboard; src: url(storyboard.woff) format("woff"); }
+  body { margin: 0 auto; max-width: 760px; padding: 16px; background: #ded2be; color: #49382a; font: 16px sans-serif; }
+  nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  canvas { display: block; width: 100%; height: auto; }
+  button { font: inherit; color: inherit; background: #fff8e8; padding: 7px 13px; border: 1px solid #8d795f; border-radius: 6px; }
+</style>
+<nav aria-label="콘티 탐색">
+  <button id="prev" type="button">이전</button>
+  <output id="counter" aria-live="polite"></output>
+  <button id="next" type="button">다음</button>
+</nav>
+<canvas id="art" width="1080" height="1080" aria-label="돈까스 스토리보드"></canvas>
+<script src="geography.js" defer></script>
+<script src="scenes.js" defer></script>
+</html>
