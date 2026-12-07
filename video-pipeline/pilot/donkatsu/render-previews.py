@@ -25,7 +25,9 @@ def render(chrome, output):
         chrome, "--headless", "--allow-file-access-from-files", "--disable-dev-shm-usage",
         "--virtual-time-budget=10000", "--dump-dom", (HERE / "preview.html").as_uri() + "?export",
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=90)
+    result = subprocess.run(
+        cmd, capture_output=True, encoding="utf-8", errors="replace", check=True, timeout=90,
+    )
     payload = re.search(r'<pre id="export" hidden="">(.*?)</pre>', result.stdout, flags=re.S)
     if not payload:
         raise RuntimeError("Chrome did not export any storyboard frames.\n" + result.stderr[-2000:])
